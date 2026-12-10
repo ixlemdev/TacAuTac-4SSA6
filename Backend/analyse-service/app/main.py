@@ -47,14 +47,14 @@ def accueil():
     return {"service": NOM_SERVICE, "message": "MS-IA analyse-service est en marche"}
 
 
-@app.get("/health")
+@app.get("/health", tags=["Supervision"])
 def sante():
     # Pour l'instant : le service est UP dès qu'il répond.
     # Plus tard : DOWN (code 503) tant que les modèles d'IA ne sont pas chargés ou si MongoDB est injoignable.
     return {"status": "UP"}
 
 
-@app.get("/info")
+@app.get("/info", tags=["Supervision"])
 def informations():
     # Même format que /actuator/info des services Spring (info.app.*)
     return {
@@ -65,3 +65,9 @@ def informations():
             "team": "Tac au Tac",
         }
     }
+
+
+@app.get("/api/analyses", tags=["Analyses"], summary="Rechercher des analyses")
+def rechercher_analyses(enregistrementId: int | None = None, apprenantId: str | None = None) -> list[dict]:
+    # MongoDB n'est pas encore branché : aucune analyse n'est stockée, la liste est donc vide.
+    return []
