@@ -6,6 +6,7 @@ import com.tacautac.seance.entity.StatutSeance;
 import com.tacautac.seance.repository.EnregistrementRepository;
 import com.tacautac.seance.repository.SeanceRepository;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -44,6 +45,8 @@ public class SeanceController {
 
     @GetMapping("/seances/{id}")
     @Operation(summary = "État d'une séance")
+    @ApiResponse(responseCode = "200", description = "Séance trouvée")
+    @ApiResponse(responseCode = "404", description = "Séance introuvable")
     public SeanceEntrainement consulter(@PathVariable Long id) {
         return seances.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Séance introuvable : " + id));
@@ -62,6 +65,8 @@ public class SeanceController {
     @GetMapping("/enregistrements/{id}")
     @Transactional(readOnly = true)
     @Operation(summary = "Métadonnées d'un enregistrement (durée, format, statut d'analyse, score)")
+    @ApiResponse(responseCode = "200", description = "Enregistrement trouvé")
+    @ApiResponse(responseCode = "404", description = "Enregistrement introuvable")
     public Enregistrement enregistrement(@PathVariable Long id) {
         return enregistrements.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Enregistrement introuvable : " + id));
