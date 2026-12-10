@@ -1,0 +1,17 @@
+# Partie 3, question 3 : strategie Random appliquee uniquement a seance-service (@LoadBalancerClient)
+# seance-service (Random), 20 requetes : 8093 8083 8083 8083 8083 8083 8093 8083 8083 8083 8083 8083 8093 8083 8083 8083 8083 8093 8083 8083 
+# analyse-service (Round Robin, inchange), 10 requetes : 8087 8097 8087 8097 8087 8097 8087 8097 8087 8097 
+# Sur 60 autres requetes vers seance-service : 32 vers 8083 et 28 vers 8093
+
+2026-12-10T03:17:48.027 o.s.c.g.h.RoutePredicateHandlerMapping   : Route matched: seance
+2026-12-10T03:17:48.028 r.netty.http.client.HttpClientConnect    : [bca0dc0f-9, L:/192.168.1.100:62884 - R:/192.168.1.100:8093] Handler is being applied: {uri=http://192.168.1.100:8093/api/seances, me
+2026-12-10T03:17:48.039 o.s.c.g.h.RoutePredicateHandlerMapping   : Route matched: seance
+2026-12-10T03:17:48.040 r.netty.http.client.HttpClientConnect    : [573d0d68-6, L:/192.168.1.100:62906 - R:/192.168.1.100:8083] Handler is being applied: {uri=http://192.168.1.100:8083/api/seances, me
+2026-12-10T03:17:48.050 o.s.c.g.h.RoutePredicateHandlerMapping   : Route matched: seance
+2026-12-10T03:17:48.050 r.netty.http.client.HttpClientConnect    : [573d0d68-7, L:/192.168.1.100:62906 - R:/192.168.1.100:8083] Handler is being applied: {uri=http://192.168.1.100:8083/api/seances, me
+2026-12-10T03:17:48.059 o.s.c.g.h.RoutePredicateHandlerMapping   : Route matched: seance
+2026-12-10T03:17:48.060 r.netty.http.client.HttpClientConnect    : [573d0d68-8, L:/192.168.1.100:62906 - R:/192.168.1.100:8083] Handler is being applied: {uri=http://192.168.1.100:8083/api/seances, me
+2026-12-10T03:17:48.068 o.s.c.g.h.RoutePredicateHandlerMapping   : Route matched: seance
+2026-12-10T03:17:48.069 r.netty.http.client.HttpClientConnect    : [573d0d68-9, L:/192.168.1.100:62906 - R:/192.168.1.100:8083] Handler is being applied: {uri=http://192.168.1.100:8083/api/seances, me
+2026-12-10T03:17:48.077 o.s.c.g.h.RoutePredicateHandlerMapping   : Route matched: seance
+2026-12-10T03:17:48.078 r.netty.http.client.HttpClientConnect    : [573d0d68-10, L:/192.168.1.100:62906 - R:/192.168.1.100:8083] Handler is being applied: {uri=http://192.168.1.100:8083/api/seances, m
