@@ -35,6 +35,11 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
+        <!-- Bonus : circuit breaker Resilience4j (version reactive, pour la Gateway) -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-circuitbreaker-reactor-resilience4j</artifactId>
+        </dependency>
         <!-- Partie 4 : portail Swagger unique ; version WebFlux car la Gateway est reactive -->
         <dependency>
             <groupId>org.springdoc</groupId>
