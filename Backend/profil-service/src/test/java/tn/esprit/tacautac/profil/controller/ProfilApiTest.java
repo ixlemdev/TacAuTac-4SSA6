@@ -5,15 +5,22 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Scénario complet sur les 12 endpoints, avec les en-têtes de test de la pièce 2. */
+/** Scénario complet sur les 12 endpoints, avec des JWT Keycloak simulés. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
@@ -21,10 +28,17 @@ class ProfilApiTest {
 
     @Autowired MockMvc mvc;
 
+    /** Simule un JWT Keycloak (sub, nom, prénom, e-mail, realm_access.roles). */
     private MockHttpServletRequestBuilder en(MockHttpServletRequestBuilder req, String id, String roles) {
-        return req.header("X-Utilisateur-Id", id).header("X-Utilisateur-Roles", roles)
-                .header("X-Utilisateur-Nom", "Nom " + id).header("X-Utilisateur-Prenom", "Prenom " + id)
-                .header("X-Utilisateur-Email", id + "@tacautac.tn").contentType(MediaType.APPLICATION_JSON);
+        List<String> listeRoles = Arrays.asList(roles.split(","));
+        return req.with(jwt()
+                        .jwt(j -> j.subject(id)
+                                .claim("family_name", "Nom " + id)
+                                .claim("given_name", "Prenom " + id)
+                                .claim("email", id + "@tacautac.tn")
+                                .claim("realm_access", Map.of("roles", listeRoles)))
+                        .authorities(listeRoles.stream().<GrantedAuthority>map(r -> new SimpleGrantedAuthority("ROLE_" + r)).toList()))
+                .contentType(MediaType.APPLICATION_JSON);
     }
 
     private void creerProfil(String id, String role) throws Exception {
@@ -80,6 +94,10 @@ class ProfilApiTest {
         creerProfil("f1", "FORMATEUR");
         creerProfil("f2", "FORMATEUR");
         creerProfil("a1", "APPRENANT");
+
+        // sans jeton : 401 ; apprenant sur une route de groupe : 403 (règle d'URL)
+        mvc.perform(get("/api/groupes?membreId=a1")).andExpect(status().isUnauthorized());
+        mvc.perform(en(get("/api/groupes?membreId=a1"), "a1", "APPRENANT")).andExpect(status().isForbidden());
 
         mvc.perform(en(post("/api/etablissements"), "f1", "FORMATEUR")
                 .content("{\"nom\":\"ESPRIT\",\"ville\":\"Tunis\"}")).andExpect(status().isForbidden());

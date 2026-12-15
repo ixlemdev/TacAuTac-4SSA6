@@ -1,6 +1,7 @@
 package tn.esprit.tacautac.profil.securite;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import tn.esprit.tacautac.profil.exception.NonAuthentifieException;
 
@@ -9,13 +10,14 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * TEMPORAIRE (pièce 2) : lit l'utilisateur dans des en-têtes HTTP pour tester sans Keycloak.
+ * Profil "dev" uniquement : lit l'utilisateur dans des en-têtes HTTP pour tester sans Keycloak.
  *   X-Utilisateur-Id     : identifiant (futur sub Keycloak), obligatoire
  *   X-Utilisateur-Roles  : rôles séparés par des virgules, ex. APPRENANT ou FORMATEUR,ADMIN
  *   X-Utilisateur-Nom, X-Utilisateur-Prenom, X-Utilisateur-Email : facultatifs
- * Cette classe sera remplacée par la lecture du JWT en pièce 4.
+ * Hors profil "dev", c'est JwtUtilisateurProvider (JWT Keycloak) qui est utilisé.
  */
 @Component
+@Profile("dev")
 public class EnTetesUtilisateurProvider implements UtilisateurCourantProvider {
 
     private final HttpServletRequest requete;

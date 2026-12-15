@@ -17,6 +17,14 @@ spring:
     open-in-view: false
     properties:
       hibernate.format_sql: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # émetteur attendu dans le champ "iss" du JWT (realm tacautac)
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/tacautac}
+          # clés publiques de Keycloak (sous Docker : http://keycloak:8180/...)
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/tacautac/protocol/openid-connect/certs}
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     consumer:

@@ -3,8 +3,8 @@ package tn.esprit.tacautac.profil.securite;
 import java.util.Set;
 
 /**
- * Utilisateur qui fait la requête. En pièce 2 il vient d'en-têtes HTTP de test ;
- * en pièce 4 il viendra du JWT Keycloak (sub, given_name, family_name, email, realm_access.roles).
+ * Utilisateur qui fait la requête, lu dans le JWT Keycloak
+ * (sub, given_name, family_name, email, realm_access.roles), ou dans des en-têtes en profil "dev".
  */
 public record UtilisateurCourant(String id, String nom, String prenom, String email, Set<String> roles) {
 
