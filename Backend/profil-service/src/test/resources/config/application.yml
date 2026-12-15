@@ -1,3 +1,4 @@
+# Placé dans config/ : il s'ajoute à src/main/resources/application.yml (et le surcharge) au lieu de le remplacer
 spring:
   cloud:
     config:
@@ -8,6 +9,9 @@ spring:
     url: jdbc:h2:mem:testdb;MODE=MySQL;DB_CLOSE_DELAY=-1
     username: sa
     password:
+  kafka:
+    listener:
+      auto-startup: false
   jpa:
     hibernate:
       ddl-auto: create-drop

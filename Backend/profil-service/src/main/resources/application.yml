@@ -17,6 +17,27 @@ spring:
     open-in-view: false
     properties:
       hibernate.format_sql: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: profil-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # ErrorHandlingDeserializer : un message illisible part en DLT au lieu de bloquer le consommateur
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.value.default.type: tn.esprit.tacautac.profil.dto.NiveauEstimeEvent
+        spring.json.use.type.headers: false
+        spring.json.trusted.packages: "*"
+    producer:
+      # utilisé seulement pour envoyer les messages en échec vers niveau.estime.maj.DLT
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+tacautac:
+  kafka:
+    topics:
+      niveau-estime-maj: niveau.estime.maj
 
 eureka:
   client:

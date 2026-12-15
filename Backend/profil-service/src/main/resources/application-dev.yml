@@ -13,6 +13,10 @@ spring:
   jpa:
     hibernate:
       ddl-auto: create-drop
+  kafka:
+    listener:
+      # pas de Kafka en dev : le consommateur ne démarre pas
+      auto-startup: false
   h2:
     console:
       enabled: true
