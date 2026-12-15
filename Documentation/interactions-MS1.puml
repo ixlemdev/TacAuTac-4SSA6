@@ -1,0 +1,36 @@
+@startuml MS1_interactions
+title MS1 profil-service : interactions avec les autres services
+autonumber
+actor Apprenant
+participant "API Gateway\n:8080" as GW
+participant "MS1 profil\n:8081" as MS1
+participant "MS3 séance" as MS3
+participant "MS4 examen" as MS4
+participant "MS5 progression" as MS5
+participant "MS6 notification" as MS6
+queue "Kafka" as K
+database "MySQL\ntacautac_profil" as DB
+
+== Première connexion (US1) et consentement (US11) ==
+Apprenant -> GW : POST /api/profils (JWT)
+GW -> MS1 : relaie le JWT
+MS1 -> DB : insert Profil(id = sub, consentement = false)
+MS1 --> Apprenant : 201 ProfilResponse
+Apprenant -> GW : PATCH /api/profils/{id}/consentement {true}
+GW -> MS1
+MS1 -> DB : consentementVocal = true, dateConsentement = now
+MS1 --> Apprenant : 200
+
+== Appels synchrones reçus (OpenFeign + Resilience4j côté appelant) ==
+MS3 -> MS1 : GET /api/profils/{id}  (consentement, niveau)
+MS3 -> MS1 : GET /api/groupes?formateurId=&membreId=  (réécoute)
+MS4 -> MS1 : GET /api/profils/{id}  (certification visée)
+MS5 -> MS1 : GET /api/groupes/{id}/membres  (synthèse)
+MS6 -> MS1 : GET /api/profils/{id}  (e-mail, prénom)
+MS6 -> MS1 : GET /api/groupes?membreId=  (formateurs à alerter)
+
+== Événement consommé ==
+MS5 -> K : niveau.estime.maj
+K -> MS1 : NiveauEstimeEvent
+MS1 -> DB : si langue = langueCible : niveauActuel = nouveauNiveau
+@enduml
