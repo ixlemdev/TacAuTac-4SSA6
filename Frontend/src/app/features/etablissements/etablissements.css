@@ -1,0 +1,48 @@
+.etab {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+}
+.etab:hover,
+.etab.choisi {
+  background: var(--primaire-clair);
+  border-color: #c7d2fe;
+}
+.pastille {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #f1f5f9;
+  display: grid;
+  place-items: center;
+}
+.infos {
+  flex: 1;
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  padding: 0;
+}
+.infos small {
+  display: block;
+  color: var(--gris);
+}
+.recherche {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--bord);
+}
+.champ.bouton {
+  flex: 0;
+  min-width: auto;
+}
+h2 .badge {
+  vertical-align: middle;
+  margin-left: 6px;
+}

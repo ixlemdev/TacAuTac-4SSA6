@@ -1,0 +1,146 @@
+<h1>Groupes</h1>
+<p class="sous-titre">Retrouve les groupes par formateur ou par apprenant, et gère leurs membres.</p>
+
+@if (!autorise()) {
+  <div class="alerte info">
+    Cette page est réservée aux formateurs et aux administrateurs. En mode dev, choisis FORMATEUR ou ADMIN dans la barre jaune en haut.
+  </div>
+} @else {
+  @if (erreur()) {
+    <div class="alerte erreur">{{ erreur() }}</div>
+  }
+  @if (succes()) {
+    <div class="alerte succes">{{ succes() }}</div>
+  }
+
+  <div class="carte">
+    <h2>Rechercher</h2>
+    <form class="ligne" (ngSubmit)="chercher()">
+      <div class="champ">
+        <label for="f">Id du formateur</label>
+        <input id="f" name="formateurId" [(ngModel)]="filtreFormateur" placeholder="ex. formateur-1" />
+      </div>
+      <div class="champ">
+        <label for="m">Id d'un apprenant membre</label>
+        <input id="m" name="membreId" [(ngModel)]="filtreMembre" placeholder="ex. apprenant-1" />
+      </div>
+      <div class="champ bouton">
+        <button class="btn" type="submit" [disabled]="enCours()">Rechercher</button>
+      </div>
+    </form>
+
+    @if (recherche()) {
+      <table>
+        <thead>
+          <tr>
+            <th>Nom</th>
+            <th>Langue</th>
+            <th>Niveau</th>
+            <th>Formateur</th>
+            <th>Établissement</th>
+            <th>Membres</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (g of groupes(); track g.id) {
+            <tr class="cliquable" [class.choisi]="groupeChoisi()?.id === g.id" (click)="choisir(g)">
+              <td><strong>{{ g.nom }}</strong></td>
+              <td>{{ nomLangue[g.langue] }}</td>
+              <td><span class="badge">{{ g.niveau }}</span></td>
+              <td><code>{{ g.formateurId }}</code></td>
+              <td>#{{ g.etablissementId }}</td>
+              <td>{{ g.nombreMembres }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6" class="vide">Aucun groupe trouvé.</td></tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+
+  @if (groupeChoisi(); as g) {
+    <div class="carte">
+      <div class="titre-groupe">
+        <h2>Membres de « {{ g.nom }} »</h2>
+        <span class="badge">{{ g.nombreMembres }} membre(s)</span>
+      </div>
+
+      <form class="ligne" (ngSubmit)="ajouterMembre()">
+        <div class="champ">
+          <label for="nm">Ajouter un apprenant (id du profil)</label>
+          <input id="nm" name="nouveauMembre" [(ngModel)]="nouveauMembre" placeholder="ex. apprenant-1" />
+        </div>
+        <div class="champ bouton">
+          <button class="btn" type="submit" [disabled]="!nouveauMembre.trim() || enCours()">Ajouter</button>
+        </div>
+      </form>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Apprenant</th>
+            <th>Id</th>
+            <th>Niveau visé</th>
+            <th>Niveau actuel</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (m of membres(); track m.id) {
+            <tr>
+              <td><strong>{{ m.prenom }} {{ m.nom }}</strong></td>
+              <td><code>{{ m.id }}</code></td>
+              <td><span class="badge">{{ m.niveauCible }}</span></td>
+              <td>{{ m.niveauActuel ?? '—' }}</td>
+              <td class="droite">
+                <button class="btn petit danger" (click)="retirerMembre(m)" [disabled]="enCours()">Retirer</button>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="vide">Pas encore de membre dans ce groupe.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  @if (moi.estAdmin()) {
+    <div class="carte">
+      <h2>Créer un groupe <span class="badge gris">ADMIN</span></h2>
+      <form [formGroup]="formGroupe" (ngSubmit)="creerGroupe()">
+        <div class="grille-2">
+          <div class="champ">
+            <label for="gn">Nom du groupe</label>
+            <input id="gn" formControlName="nom" placeholder="ex. 4SSA6 - Anglais B2" maxlength="80" />
+          </div>
+          <div class="champ">
+            <label for="gf">Id du formateur</label>
+            <input id="gf" formControlName="formateurId" placeholder="ex. formateur-1" />
+          </div>
+          <div class="champ">
+            <label for="gl">Langue</label>
+            <select id="gl" formControlName="langue">
+              @for (l of langues; track l) {
+                <option [value]="l">{{ nomLangue[l] }}</option>
+              }
+            </select>
+          </div>
+          <div class="champ">
+            <label for="gv">Niveau</label>
+            <select id="gv" formControlName="niveau">
+              @for (n of niveaux; track n) {
+                <option [value]="n">{{ n }}</option>
+              }
+            </select>
+          </div>
+          <div class="champ">
+            <label for="ge">Id de l'établissement</label>
+            <input id="ge" type="number" formControlName="etablissementId" placeholder="ex. 1" />
+          </div>
+        </div>
+        <button class="btn" type="submit" [disabled]="formGroupe.invalid || enCours()">Créer le groupe</button>
+      </form>
+    </div>
+  }
+}
