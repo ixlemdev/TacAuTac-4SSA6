@@ -32,6 +32,8 @@ export class Groupes implements OnInit {
   protected readonly nomLangue = NOM_LANGUE;
 
   protected readonly autorise = computed(() => this.moi.estAdmin() || this.moi.estFormateur());
+  // apprenant : vue "Mes groupes" en lecture seule
+  protected readonly mesGroupes = signal<GroupeResponse[] | null>(null);
 
   // recherche
   protected filtreFormateur = '';
@@ -58,6 +60,14 @@ export class Groupes implements OnInit {
   });
 
   ngOnInit(): void {
+    if (!this.autorise()) {
+      // un apprenant voit les groupes dont il est membre (GET /api/groupes?membreId=<son id>)
+      this.api.rechercherGroupes(undefined, this.moi.utilisateur().id).subscribe({
+        next: (g) => this.mesGroupes.set(g),
+        error: (e) => this.echec(e),
+      });
+      return;
+    }
     // un formateur voit directement ses groupes
     if (this.moi.estFormateur()) {
       this.filtreFormateur = this.moi.utilisateur().id;

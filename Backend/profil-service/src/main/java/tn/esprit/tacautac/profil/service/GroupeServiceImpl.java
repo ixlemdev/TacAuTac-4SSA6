@@ -73,9 +73,11 @@ public class GroupeServiceImpl implements IGroupeService {
     @Transactional(readOnly = true)
     public List<GroupeResponse> rechercher(String formateurId, String membreId) {
         UtilisateurCourant u = utilisateurs.courant();
-        exiger(u.estAdmin() || u.estFormateur() || u.estService());
         boolean parFormateur = formateurId != null && !formateurId.isBlank();
         boolean parMembre = membreId != null && !membreId.isBlank();
+        // Un apprenant peut voir ses propres groupes ("Mes groupes") : membreId = son id
+        boolean apprenantSesGroupes = parMembre && u.id().equals(membreId);
+        exiger(u.estAdmin() || u.estFormateur() || u.estService() || apprenantSesGroupes);
         List<Groupe> groupes;
         if (parFormateur && parMembre) {
             groupes = groupeRepository.findByFormateurIdAndMembres_Id(formateurId, membreId);
