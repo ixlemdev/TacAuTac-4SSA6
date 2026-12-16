@@ -1,6 +1,3 @@
-# Profil "dev" : base H2 en mémoire, sans MySQL, Eureka, Config Server, Kafka ni Keycloak.
-# L'utilisateur est lu dans les en-têtes X-Utilisateur-Id et X-Utilisateur-Roles (voir EnTetesUtilisateurProvider).
-# Lancement : ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
 spring:
   config:
     import: optional:configserver:http://localhost:8888
@@ -8,7 +5,7 @@ spring:
     config:
       enabled: false
   datasource:
-    url: jdbc:h2:mem:tacautac_profil;MODE=MySQL
+    url: jdbc:h2:mem:tacautac_profil;MODE=MySQL;DB_CLOSE_DELAY=-1
     username: sa
     password:
   jpa:
@@ -16,7 +13,6 @@ spring:
       ddl-auto: create-drop
   kafka:
     listener:
-      # pas de Kafka en dev : le consommateur ne démarre pas
       auto-startup: false
   h2:
     console:
