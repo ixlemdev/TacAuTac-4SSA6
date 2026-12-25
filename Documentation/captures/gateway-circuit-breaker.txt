@@ -1,0 +1,15 @@
+# Bonus : circuit breaker seanceCB sur la route seance de la Gateway
+# Reglages : OPEN a partir de 50 % d'echecs (calcule des 5 premiers appels, fenetre de 10 appels), 10 s en OPEN, 2 appels d'essai en HALF_OPEN
+
+1. seance-service en marche (8083 et 8093)
+   GET /api/seances x3 -> 200 200 200          etat : CLOSED (0 echec)
+
+2. arret des deux instances de seance-service
+   GET /api/seances x8 -> 503 {"message":"Service seance temporairement indisponible","degraded":true}
+   etat : OPEN (3 echecs sur 6 appels = 50 %) : la Gateway repond tout de suite avec le repli, sans appeler le service
+
+3. redemarrage de seance-service sur 8083
+   +0s  : HTTP 503, etat HALF_OPEN   (10 s ecoulees : 2 appels d'essai autorises)
+   +5s  : HTTP 200, etat OPEN        (un essai reussi, l'autre est parti vers 8093 encore dans le cache du load balancer : retour en OPEN)
+   +49s : HTTP 200, etat HALF_OPEN   (le cache du load balancer ne contient plus que 8083)
+   +53s : HTTP 200, etat CLOSED      (les 2 essais ont reussi : le circuit est referme)

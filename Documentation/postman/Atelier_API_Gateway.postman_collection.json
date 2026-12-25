@@ -1,0 +1,316 @@
+{
+  "info": {
+    "_postman_id": "7e00713e-2528-4d75-8efd-07f5e5e7fc3a",
+    "name": "Atelier API Gateway - Tac au Tac",
+    "description": "Requetes envoyees a la Gateway (port 8080), qui les route vers chaque microservice trouve dans Eureka.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "seance-service (MS3)",
+      "item": [
+        {
+          "name": "Liste des seances",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"le corps est une liste JSON\", function () { pm.expect(pm.response.json()).to.be.an(\"array\"); });",
+                  "pm.test(\"au moins une seance\", function () { pm.expect(pm.response.json().length).to.be.above(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/seances",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "seances"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Une seance par son id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"id = 1\", function () { pm.expect(pm.response.json().id).to.eql(1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/seances/1",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "seances",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Enregistrements d'une seance",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"le corps est une liste JSON\", function () { pm.expect(pm.response.json()).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/seances/1/enregistrements",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "seances",
+                "1",
+                "enregistrements"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Seance introuvable (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/seances/999",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "seances",
+                "999"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "analyse-service (MS-IA, Python)",
+      "item": [
+        {
+          "name": "Rechercher des analyses",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"le corps est une liste JSON\", function () { pm.expect(pm.response.json()).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/analyses",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "analyses"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Gateway",
+      "item": [
+        {
+          "name": "Routes de la Gateway (actuator)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"9 routes\", function () { pm.expect(pm.response.json().length).to.eql(9); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/actuator/gateway/routes",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "actuator",
+                "gateway",
+                "routes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Documentation de seance par la Gateway",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"document OpenAPI\", function () { pm.expect(pm.response.json()).to.have.property(\"openapi\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/docs/seance",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "docs",
+                "seance"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Documentation du MS-IA par la Gateway",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"statut 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"document OpenAPI\", function () { pm.expect(pm.response.json()).to.have.property(\"openapi\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/docs/analyse",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "docs",
+                "analyse"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "gateway",
+      "value": "http://localhost:8080"
+    }
+  ]
+}

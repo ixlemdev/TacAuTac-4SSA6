@@ -50,13 +50,16 @@ TacAuTac-4SSA6/
 ├── Backend/                 un projet par microservice : Spring Boot, et Python pour MS-IA
 │   ├── profil-service/  contenu-service/  seance-service/  examen-service/
 │   ├── progression-service/  notification-service/  analyse-service/
-│   └── eureka-server/       annuaire des microservices (port 8761)
+│   ├── eureka-server/       annuaire des microservices (port 8761)
+│   ├── api-gateway/         point d'entrée unique (port 8080)
+│   └── mysql-init/          scripts SQL des bases MySQL et de leurs utilisateurs
 ├── Frontend/                application Angular
 ├── Documentation/
 │   ├── Presentation/        support de la présentation
 │   ├── Diagrams/            diagrammes (PNG) et leurs sources
 │   ├── services/            fiches de conception des microservices (Word)
-│   ├── captures/            captures d'écran (dashboard Eureka)
+│   ├── captures/            captures d'écran et extraits de logs des ateliers
+│   ├── postman/             collection Postman de l'atelier API Gateway
 │   └── Dossier_Technique_TacAuTac.docx 
 └── README.md
 ```
@@ -107,6 +110,45 @@ curl -s http://localhost:8761/eureka/apps/SEANCE-SERVICE | grep -E "<port|<statu
 ```
 
 Une instance apparaît dans le dashboard après 30 à 60 secondes. Sans MySQL, `seance-service` peut tourner sur une base en mémoire : `SPRING_PROFILES_ACTIVE=h2 ./mvnw spring-boot:run`. Le MS-IA se lance avec `uvicorn app.main:app --host 0.0.0.0 --port 8087` (voir `Backend/analyse-service/README.md`).
+
+## API Gateway
+
+Atelier n°6 « Implémentation API Gateway », réalisé par l'équipe : Nada Matoussi, Aziz Kthiri, Mohamed Islam Athmani, Adem Chebaane, Ramez Hafsi et Oumayma Bahba.
+
+`Backend/api-gateway` (Spring Cloud Gateway, port **8080**) est le seul point d'entrée du Frontend. Elle s'inscrit dans Eureka et transmet chaque requête au service propriétaire de l'URL, trouvé par son nom (`lb://`).
+
+| Préfixe d'URL | Service |
+| --- | --- |
+| `/api/profils/**`, `/api/groupes/**`, `/api/etablissements/**` | `lb://profil-service` |
+| `/api/sujets/**`, `/api/parcours/**`, `/api/modules/**`, `/api/exercices/**` | `lb://contenu-service` |
+| `/api/seances/**`, `/api/enregistrements/**` | `lb://seance-service` (circuit breaker `seanceCB`) |
+| `/api/examens/**`, `/api/attestations/**` | `lb://examen-service` |
+| `/api/progression/**` | `lb://progression-service` |
+| `/api/notifications/**` | `lb://notification-service` |
+| `/api/analyses/**` | `lb://analyse-service` (MS-IA, Python) |
+
+- Routes chargées : http://localhost:8080/actuator/gateway/routes
+- Configuration statique (adresse écrite en dur, Partie 2) puis dynamique avec Eureka (`lb://`, Partie 3) : voir l'historique git de la branche `atelier/gateway`.
+
+**Question 2.b : algorithme de load balancing par défaut.** Avec deux instances de `seance-service` (8083 et 8093), les logs de la Gateway montrent pour 10 requêtes : 8083, 8093, 8083, 8093… Chaque instance est choisie à tour de rôle : c'est **Round Robin** (`RoundRobinLoadBalancer`), la stratégie par défaut de Spring Cloud LoadBalancer. Extrait : [gateway-round-robin.txt](Documentation/captures/gateway-round-robin.txt).
+
+**Question 3 : autres algorithmes et Random pour seance-service.** Spring Cloud LoadBalancer propose Round Robin (par défaut) et Random ; on peut aussi filtrer ou pondérer la liste des instances : Weighted (poids par instance), zone préférée (Zone Preference), même instance que la requête précédente (Same Instance / Request-based Sticky Session), et instances en bonne santé seulement (Health Check). Netflix Ribbon offrait aussi Weighted Response Time et Zone Avoidance. Random est appliqué **uniquement** à `seance-service` avec `@LoadBalancerClient(name = "seance-service", configuration = RandomLoadBalancerConfig.class)` (classes `LoadBalancerConfig` et `RandomLoadBalancerConfig`) ; la classe de configuration n'est pas annotée `@Configuration`, sinon elle s'appliquerait à tous les services. Résultat : ordre aléatoire pour seance (32 requêtes vers 8083 et 28 vers 8093 sur 60), alors que le MS-IA lancé en deux instances reste en Round Robin. Extrait : [gateway-random-seance.txt](Documentation/captures/gateway-random-seance.txt).
+
+**Partie 4 : documentation et tests.** Portail Swagger unique : http://localhost:8080/swagger-ui.html (springdoc WebFlux dans la Gateway, qui lit `/docs/seance` et `/docs/analyse`).
+
+![Swagger unifié : seance-service](Documentation/captures/gateway-swagger-seance.png)
+
+![Swagger unifié : MS-IA analyse-service](Documentation/captures/gateway-swagger-analyse.png)
+
+Collection Postman (8 requêtes envoyées à la Gateway, avec un test de statut chacune) : [Atelier_API_Gateway.postman_collection.json](Documentation/postman/Atelier_API_Gateway.postman_collection.json), à importer dans Postman (**Import**), puis **Run collection**.
+
+**Bonus : circuit breaker.** Si `seance-service` ne répond plus, le disjoncteur `seanceCB` s'ouvre et la Gateway renvoie aussitôt un repli (503, « Service seance temporairement indisponible ») ; état visible sur http://localhost:8080/actuator/circuitbreakers. Test CLOSED → OPEN → HALF_OPEN → CLOSED : [gateway-circuit-breaker.txt](Documentation/captures/gateway-circuit-breaker.txt).
+
+Pour tout lancer : Eureka, puis les services (au moins `seance-service` et le MS-IA), puis la Gateway :
+
+```bash
+cd Backend/api-gateway && ./mvnw spring-boot:run
+```
 
 
 ## Gestion de projet
