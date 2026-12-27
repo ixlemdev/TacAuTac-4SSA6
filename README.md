@@ -150,6 +150,106 @@ Pour tout lancer : Eureka, puis les services (au moins `seance-service` et le MS
 cd Backend/api-gateway && ./mvnw spring-boot:run
 ```
 
+## Communication synchrone avec OpenFeign
+
+Atelier n°3 « Communication Synchrone avec Eureka et OpenFeign », réalisé par l'équipe : Nada Matoussi, Aziz Kthiri, Mohamed Islam Athmani, Adem Chebaane, Ramez Hafsi et Oumayma Bahba.
+
+L'atelier est appliqué à notre projet : `seance-service` (MS3) joue le rôle de `candidature`. Avant de démarrer une séance, il appelle deux autres microservices par leur nom Eureka, sans URL ni port écrits en dur :
+
+| Client Feign | Service appelé | Endpoint | Données utilisées |
+| --- | --- | --- | --- |
+| `ProfilClient` | `profil-service` (MS1) | `GET /api/profils/{id}` | existence du profil, `consentementVocal` |
+| `ContenuClient` | `contenu-service` (MS2) | `GET /api/sujets/{id}` | `actif`, `langue`, `niveau` |
+
+**API des séances**
+
+| Méthode | URL | Description | Codes |
+| --- | --- | --- | --- |
+| GET | `/api/seances` | liste, filtres facultatifs `apprenantId`, `sujetId`, `statut` | 200 |
+| GET | `/api/seances/{id}` | une séance avec le profil et le sujet (2 appels Feign) | 200, 404, 502, 503 |
+| POST | `/api/seances` | démarrer une séance (règles ci-dessous) | 201, 400, 403, 404, 409, 502, 503 |
+| PUT | `/api/seances/{id}` | changer `dateDebut`, ou clore avec `statut` = `TERMINEE` | 200, 400, 404, 409 |
+| DELETE | `/api/seances/{id}` | supprimer la séance et ses enregistrements | 204, 404 |
+
+**Règles vérifiées au démarrage d'une séance**
+
+| Règle | Sinon |
+| --- | --- |
+| le profil de l'apprenant existe | 404 |
+| l'apprenant a donné son consentement vocal | 403 |
+| le sujet existe | 404 |
+| le sujet est actif | 409 |
+| pas d'autre séance `EN_COURS` du même apprenant sur ce sujet | 409 |
+| `dateDebut` n'est pas dans le futur | 400 |
+
+L'atelier demande une contrainte d'unicité sur le couple. Ici un apprenant peut refaire un sujet une fois sa séance terminée : la règle porte donc seulement sur les séances `EN_COURS`, et elle est vérifiée dans `SeanceService`.
+
+**Erreurs distantes** (classes du package `exception`)
+
+| Situation | Exception | Réponse |
+| --- | --- | --- |
+| profil ou sujet introuvable | `RessourceIntrouvableException`, créée par notre `ErrorDecoder` à partir du 404 | 404 |
+| service arrêté, absent d'Eureka ou trop lent (plus de 5 s) | `ServiceIndisponibleException`, créée par le fallback Feign | 503 |
+| JSON illisible pour le DTO | `DecodeException` | 502 |
+
+![Dashboard Eureka](Documentation/captures/feign-eureka-dashboard.png)
+
+*Dashboard Eureka pendant les tests : `profil-service` tourne en deux instances (8081 et 8091). `contenu-service` et `seance-service` sont ici sur les ports de test 8092 et 8093.*
+
+**Résultat des 6 tests de l'atelier**
+
+| 1. POST réussi (201) | 2. Doublon refusé (409) |
+| --- | --- |
+| ![POST 201](Documentation/captures/feign-post-201.png) | ![POST 409](Documentation/captures/feign-post-409.png) |
+
+| 3. Sujet désactivé (409) | 4. Apprenant inexistant (404) |
+| --- | --- |
+| ![Sujet désactivé 409](Documentation/captures/feign-post-409-sujet-inactif.png) | ![POST 404](Documentation/captures/feign-post-404.png) |
+
+| 5. `profil-service` arrêté (503) | Séance enrichie avec le profil et le sujet (200) |
+| --- | --- |
+| ![POST 503](Documentation/captures/feign-post-503.png) | ![GET séance](Documentation/captures/feign-get-seance.png) |
+
+6. Appels Feign visibles dans la console de `seance-service` :
+
+![Appels Feign dans la console](Documentation/captures/feign-appels-console.png)
+
+**Bonus**
+
+- **Deux instances de `profil-service`** : les 10 appels Feign vont tour à tour vers 8081 et 8091 (round robin).
+
+  ![Round robin](Documentation/captures/feign-round-robin.png)
+
+- **Resilience4j et fallback Feign** : `ProfilClientFallback` et `ContenuClientFallback`. Si la moitié des derniers appels échoue, le circuit s'ouvre et le service en panne n'est plus appelé pendant 10 s. État visible sur http://localhost:8083/actuator/circuitbreakers, ici avec `profil-service` arrêté :
+
+  ![Circuit ouvert](Documentation/captures/feign-circuit-breaker.png)
+
+- **`ErrorDecoder` personnalisé** : `DecodeurErreursFeign` transforme les 404 distants en exception métier.
+
+**Lancer la démonstration**, une commande par terminal. L'API de `profil-service` est encore sur la branche `profil-service` de Nada : on la récupère dans un dossier à part.
+
+```bash
+git fetch && git worktree add ../tacautac-profil origin/profil-service
+# 1. Eureka
+cd Backend/eureka-server && ./mvnw spring-boot:run
+# 2. profil-service, profil "dev" : base H2 en mémoire, sans Keycloak
+cd ../tacautac-profil/Backend/profil-service && SPRING_PROFILES_ACTIVE=dev EUREKA_CLIENT_ENABLED=true sh mvnw spring-boot:run -Dlombok.version=1.18.42
+# 3. contenu-service
+cd Backend/contenu-service && ./mvnw spring-boot:run
+# 4. seance-service (h2 : sans MySQL)
+cd Backend/seance-service && SPRING_PROFILES_ACTIVE=h2 ./mvnw spring-boot:run
+```
+
+Le profil `dev` démarre avec une base vide : créer un profil et donner son consentement, puis démarrer une séance (attendre environ une minute que les services se voient dans Eureka).
+
+```bash
+ID=a1b2c3d4-0001-4000-8000-000000000001
+curl -X POST http://localhost:8081/api/profils -H 'Content-Type: application/json' -H "X-Utilisateur-Id: $ID" -H 'X-Utilisateur-Roles: APPRENANT' -H 'X-Utilisateur-Nom: Ben-Ali' -H 'X-Utilisateur-Prenom: Sara' -H 'X-Utilisateur-Email: sara@example.com' -d '{"langueCible":"FR","niveauCible":"B2"}'
+curl -X PATCH http://localhost:8081/api/profils/$ID/consentement -H 'Content-Type: application/json' -H "X-Utilisateur-Id: $ID" -H 'X-Utilisateur-Roles: APPRENANT' -d '{"consentementVocal":true}'
+curl -i -X POST http://localhost:8083/api/seances -H 'Content-Type: application/json' -d "{\"apprenantId\":\"$ID\",\"sujetId\":1}"
+```
+
+En mode `dev`, `seance-service` se présente à `profil-service` avec les en-têtes `X-Utilisateur-*` (voir `application.properties`). Avec Keycloak, ils seront remplacés par un jeton de service.
 
 ## Gestion de projet
 
