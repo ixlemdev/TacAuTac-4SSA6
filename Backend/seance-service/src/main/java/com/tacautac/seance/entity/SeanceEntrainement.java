@@ -58,6 +58,16 @@ public class SeanceEntrainement {
         this.dateDebut = dateDebut;
     }
 
+    public void changerDateDebut(LocalDateTime dateDebut) {
+        this.dateDebut = dateDebut;
+    }
+
+    /** Clôture : la séance passe en TERMINEE et la date de fin est fixée. */
+    public void terminer() {
+        this.statut = StatutSeance.TERMINEE;
+        this.dateFin = LocalDateTime.now();
+    }
+
     public Long getId() { return id; }
     public String getApprenantId() { return apprenantId; }
     public Long getSujetId() { return sujetId; }
