@@ -251,6 +251,89 @@ curl -i -X POST http://localhost:8083/api/seances -H 'Content-Type: application/
 
 En mode `dev`, `seance-service` se présente à `profil-service` avec les en-têtes `X-Utilisateur-*` (voir `application.properties`). Avec Keycloak, ils seront remplacés par un jeton de service.
 
+## Communication asynchrone avec Kafka
+
+Atelier « Communication asynchrone », réalisé par l'équipe : Nada Matoussi, Aziz Kthiri, Mohamed Islam Athmani, Adem Chebaane, Ramez Hafsi et Oumayma Bahba.
+
+L'énoncé utilise RabbitMQ. Nous appliquons le même principe avec Kafka, le bus d'événements prévu par l'architecture du projet. Une analyse audio est longue : `seance-service` (MS3) prévient `analyse-service` (MS-IA) par un message et répond tout de suite à l'apprenant.
+
+| Énoncé (RabbitMQ) | Notre projet (Kafka) |
+| --- | --- |
+| Job, producteur | `seance-service`, en Java (`KafkaTemplate`) |
+| Candidat, consommateur | `analyse-service`, en Python (`aiokafka`) |
+| queue `jobQueue` | topic `audio.recu` |
+| `RabbitTemplate`, `@RabbitListener` | `KafkaTemplate`, `@KafkaListener` |
+
+**Les topics**
+
+| Topic | Producteur | Consommateur | Quand |
+| --- | --- | --- | --- |
+| `audio.recu` | `seance-service` | `analyse-service` | un audio est déposé |
+| `analyse.terminee` | `analyse-service` | `seance-service` | l'audio a reçu ses scores |
+| `analyse.echouee` | `analyse-service` | `seance-service` | l'audio n'a pas pu être analysé |
+| `enregistrement.supprime` | `seance-service` | aucun pour l'instant | un audio est supprimé |
+
+Les messages sont en JSON simple, lisible en Java comme en Python. Ils contiennent l'identifiant de l'enregistrement, jamais le fichier audio.
+
+**Les scores sont simulés** : `analyse-service` attend 3 secondes puis tire les notes au hasard. La vraie analyse (Whisper, wav2vec 2.0) viendra plus tard, dans `app/analyse.py`.
+
+**API des enregistrements**
+
+| Méthode | URL | Description | Codes |
+| --- | --- | --- | --- |
+| POST | `/api/seances/{id}/enregistrements` | déposer un audio (`fichier`, `dureeSec`) | 202, 400, 404, 409, 413, 415 |
+| GET | `/api/seances/{id}/enregistrements` | audios d'une séance, avec leur statut et leur score | 200, 404 |
+| DELETE | `/api/enregistrements/{id}` | supprimer un audio et son fichier | 204, 404 |
+
+**1. Dépôt d'un audio** : la réponse est `202 Accepted`, car l'analyse n'est pas encore faite.
+
+![Dépôt 202](Documentation/captures/kafka-depot-202.png)
+
+**2. La boucle complète** : l'audio passe de `EN_ATTENTE` à `TERMINEE`, et la séance de `EN_ANALYSE` à `ANALYSEE`.
+
+![Boucle complète](Documentation/captures/kafka-boucle.png)
+
+**3. Test de la communication asynchrone** : `analyse-service` est arrêté pendant le dépôt. Le message attend dans Kafka et il est traité au redémarrage.
+
+![MS-IA arrêté puis redémarré](Documentation/captures/kafka-msia-eteint.png)
+
+**4. Échec de l'analyse** : la séance passe en `ECHEC_ANALYSE`.
+
+![Échec](Documentation/captures/kafka-echec.png)
+
+**5. Suppression d'un audio** : le fichier et la ligne en base sont effacés, et un message prévient les autres services.
+
+![Suppression](Documentation/captures/kafka-suppression.png)
+
+*Pendant les captures, `seance-service` est sur le port de test 8093.*
+
+**Deux règles dans `seance-service`**
+
+- Le message part seulement quand l'enregistrement est sauvegardé en base (`@TransactionalEventListener`).
+- Un résultat reçu deux fois n'est pris en compte qu'une fois (consommateur idempotent).
+
+**Pas encore fait** : renvoyer `audio.recu` si Kafka était arrêté pendant le dépôt (l'audio reste alors `EN_ATTENTE`), réessayer 3 fois une analyse en échec, relancer une analyse.
+
+**Lancer la démonstration**, une commande par terminal, avec Docker démarré :
+
+```bash
+# 1. Kafka (les fois suivantes : docker start tacautac-kafka)
+docker run -d --name tacautac-kafka -p 9092:9092 apache/kafka:3.9.1
+# 2. Eureka
+cd Backend/eureka-server && ./mvnw spring-boot:run
+# 3. seance-service (h2 : sans MySQL), une seule instance
+cd Backend/seance-service && SPRING_PROFILES_ACTIVE=h2 ./mvnw spring-boot:run
+# 4. analyse-service (ajouter ECHEC_SIMULE=true devant .venv pour tester l'échec)
+cd Backend/analyse-service && .venv/bin/pip install -r requirements.txt && .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8087
+```
+
+Puis déposer un audio et regarder son statut quelques secondes après :
+
+```bash
+curl -i -F "fichier=@mon-audio.wav;type=audio/wav" -F dureeSec=4 http://localhost:8083/api/seances/1/enregistrements
+curl http://localhost:8083/api/seances/1/enregistrements
+```
+
 ## Gestion de projet
 
 Tableau GitHub Projects du dépôt (onglet **Projects** TacAuTac)

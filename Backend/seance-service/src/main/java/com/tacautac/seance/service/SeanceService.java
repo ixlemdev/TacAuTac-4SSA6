@@ -24,13 +24,16 @@ public class SeanceService {
 
     private final SeanceRepository seances;
     private final EnregistrementRepository enregistrements;
+    private final EnregistrementService enregistrementService;
     private final ContenuClient contenuClient;
     private final ProfilClient profilClient;
 
     public SeanceService(SeanceRepository seances, EnregistrementRepository enregistrements,
+                         EnregistrementService enregistrementService,
                          ContenuClient contenuClient, ProfilClient profilClient) {
         this.seances = seances;
         this.enregistrements = enregistrements;
+        this.enregistrementService = enregistrementService;
         this.contenuClient = contenuClient;
         this.profilClient = profilClient;
     }
@@ -94,7 +97,8 @@ public class SeanceService {
     @Transactional
     public void supprimer(Long id) {
         SeanceEntrainement seance = trouver(id);
-        enregistrements.deleteBySeance_Id(id);
+        enregistrements.findBySeance_IdOrderByDateDepotAsc(id)
+                .forEach(enregistrement -> enregistrementService.supprimer(enregistrement.getId()));
         seances.delete(seance);
     }
 
