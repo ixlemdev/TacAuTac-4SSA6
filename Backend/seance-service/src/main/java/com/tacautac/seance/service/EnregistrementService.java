@@ -24,6 +24,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import com.tacautac.seance.dto.AudioRecuEvent;
 import org.springframework.context.ApplicationEventPublisher;
+import com.tacautac.seance.dto.AnalyseTermineeEvent;
 
 @Service
 public class EnregistrementService {
@@ -76,6 +77,25 @@ public class EnregistrementService {
                 seance.getLangue(), seance.getNiveau(), seance.getSujetId(), seance.getContexte(),
                 seance.getExamenId(), enregistrement.getDateDepot().toString()));
         return enregistrement;
+    }
+    @Transactional
+    public void noterAnalyse(AnalyseTermineeEvent evenement) {
+        // retrouver l'enregistrement if found
+        Enregistrement enregistrement = enregistrements.findById(evenement.enregistrementId()).orElse(null);
+        if (enregistrement == null || enregistrement.getAnalyseId() != null) {
+            System.out.println("Message ignoré : enregistrement supprimé ou déjà noté");
+            return;
+        }
+
+        // rangernote
+        enregistrement.noter(evenement.analyseId(), evenement.scoreGlobal());
+        enregistrements.save(enregistrement);
+
+        // si plus aucun audio n'attend la seance est analysee
+        Long seanceId = enregistrement.getSeanceId();
+        if (!enregistrements.existsBySeance_IdAndStatutAnalyse(seanceId, StatutAnalyse.EN_ATTENTE)) {
+            seances.findById(seanceId).ifPresent(seance -> seance.changerStatut(StatutSeance.ANALYSEE));
+        }
     }
 
     private FormatAudio trouverFormat(String type) {

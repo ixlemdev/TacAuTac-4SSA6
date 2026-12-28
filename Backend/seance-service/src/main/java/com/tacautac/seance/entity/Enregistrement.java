@@ -62,6 +62,12 @@ public class Enregistrement {
         this.scoreGlobal = scoreGlobal;
     }
 
+    public void noter(String analyseId, Double scoreGlobal) {
+        this.analyseId = analyseId;
+        this.scoreGlobal = scoreGlobal;
+        this.statutAnalyse = StatutAnalyse.TERMINEE;
+    }
+
     public Long getId() { return id; }
     public Long getSeanceId() { return seance.getId(); }
     public String getCheminFichier() { return cheminFichier; }
