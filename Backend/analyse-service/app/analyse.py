@@ -1,12 +1,20 @@
 """Analyse d'un audio. Pour l'instant les scores sont simules, la vraie IA viendra plus tard."""
 import asyncio
+import os
 import random
 import uuid
+
+
+class AnalyseImpossible(Exception):
+    """L'audio ne peut pas etre note."""
 
 
 async def analyser(audio: dict) -> dict:
     # faire semblant de travailler (hatta lin nkamlou l motor ai)
     await asyncio.sleep(3)
+
+    if os.getenv("ECHEC_SIMULE") == "true":
+        raise AnalyseImpossible("audio inaudible")
 
     scores = {
         "prononciation": random.randint(50, 95),

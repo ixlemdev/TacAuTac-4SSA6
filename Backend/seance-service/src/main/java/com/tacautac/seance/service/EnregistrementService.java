@@ -7,7 +7,6 @@ import com.tacautac.seance.entity.StatutAnalyse;
 import com.tacautac.seance.entity.StatutSeance;
 import com.tacautac.seance.repository.EnregistrementRepository;
 import com.tacautac.seance.repository.SeanceRepository;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -15,7 +14,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.UUID;
-
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -25,6 +23,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.tacautac.seance.dto.AudioRecuEvent;
 import org.springframework.context.ApplicationEventPublisher;
 import com.tacautac.seance.dto.AnalyseTermineeEvent;
+import com.tacautac.seance.dto.AnalyseEchoueeEvent;
 
 @Service
 public class EnregistrementService {
@@ -90,12 +89,29 @@ public class EnregistrementService {
         // rangernote
         enregistrement.noter(evenement.analyseId(), evenement.scoreGlobal());
         enregistrements.save(enregistrement);
+        mettreAJourSeance(enregistrement.getSeanceId());
 
-        // si plus aucun audio n'attend la seance est analysee
-        Long seanceId = enregistrement.getSeanceId();
-        if (!enregistrements.existsBySeance_IdAndStatutAnalyse(seanceId, StatutAnalyse.EN_ATTENTE)) {
-            seances.findById(seanceId).ifPresent(seance -> seance.changerStatut(StatutSeance.ANALYSEE));
+    }
+    @Transactional
+    public void noterEchec(AnalyseEchoueeEvent evenement) {
+        Enregistrement enregistrement = enregistrements.findById(evenement.enregistrementId()).orElse(null);
+        if (enregistrement == null || enregistrement.getStatutAnalyse() != StatutAnalyse.EN_ATTENTE) {
+            System.out.println("Message ignoré : enregistrement supprimé ou déjà traité");
+            return;
         }
+        enregistrement.echouer();
+        enregistrements.save(enregistrement);
+        mettreAJourSeance(enregistrement.getSeanceId());
+    }
+
+    private void mettreAJourSeance(Long seanceId) {
+        // un audio attend encore : la seance reste EN_ANALYSE
+        if (enregistrements.existsBySeance_IdAndStatutAnalyse(seanceId, StatutAnalyse.EN_ATTENTE)) {
+            return;
+        }
+        boolean echec = enregistrements.existsBySeance_IdAndStatutAnalyse(seanceId, StatutAnalyse.ECHEC);
+        StatutSeance statut = echec ? StatutSeance.ECHEC_ANALYSE : StatutSeance.ANALYSEE;
+        seances.findById(seanceId).ifPresent(seance -> seance.changerStatut(statut));
     }
 
     private FormatAudio trouverFormat(String type) {

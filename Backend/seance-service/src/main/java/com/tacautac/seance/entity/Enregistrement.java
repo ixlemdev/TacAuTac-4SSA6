@@ -67,6 +67,9 @@ public class Enregistrement {
         this.scoreGlobal = scoreGlobal;
         this.statutAnalyse = StatutAnalyse.TERMINEE;
     }
+    public void echouer() {
+        this.statutAnalyse = StatutAnalyse.ECHEC;
+    }
 
     public Long getId() { return id; }
     public Long getSeanceId() { return seance.getId(); }

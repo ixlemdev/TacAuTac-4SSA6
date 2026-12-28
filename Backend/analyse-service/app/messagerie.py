@@ -5,7 +5,7 @@ import os
 from aiokafka import AIOKafkaConsumer, AIOKafkaProducer
 from aiokafka.errors import KafkaConnectionError
 
-from app.analyse import analyser
+from app.analyse import AnalyseImpossible, analyser
 
 KAFKA_BOOTSTRAP = os.getenv("KAFKA_BOOTSTRAP", "localhost:9092")
 
@@ -43,13 +43,23 @@ async def traiter(contenu: bytes, ecrivain: AIOKafkaProducer):
     try:
         audio = json.loads(contenu)
         print("Audio reçu :", audio)
+        topic = "analyse.terminee"
         resultat = await analyser(audio)
+    except AnalyseImpossible as erreur:
+        topic = "analyse.echouee"
+        resultat = {
+            "enregistrementId": audio["enregistrementId"],
+            "apprenantId": audio["apprenantId"],
+            "contexte": audio["contexte"],
+            "examenId": audio["examenId"],
+            "raison": str(erreur),
+        }
     except (ValueError, KeyError, TypeError):
         print("Message illisible, ignoré :", contenu)
         return
     await ecrivain.send_and_wait(
-        "analyse.terminee",
+        topic,
         key=resultat["apprenantId"].encode(),
         value=json.dumps(resultat).encode(),
     )
-    print("Analyse envoyée :", resultat)
+    print("Message envoyé dans", topic, ":", resultat)

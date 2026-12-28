@@ -5,6 +5,7 @@ import com.tacautac.seance.service.EnregistrementService;
 
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
+import com.tacautac.seance.dto.AnalyseEchoueeEvent;
 
 @Component
 public class AnalyseConsumer {
@@ -19,5 +20,11 @@ public class AnalyseConsumer {
     public void analyseTerminee(AnalyseTermineeEvent evenement) {
         System.out.println("Message reçu de analyse.terminee : " + evenement);
         enregistrementService.noterAnalyse(evenement);
+    }
+
+    @KafkaListener(topics = "analyse.echouee", groupId = "seance-service")
+    public void analyseEchouee(AnalyseEchoueeEvent evenement) {
+        System.out.println("Message reçu de analyse.echouee : " + evenement);
+        enregistrementService.noterEchec(evenement);
     }
 }
