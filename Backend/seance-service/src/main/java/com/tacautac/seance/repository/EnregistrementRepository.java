@@ -10,4 +10,5 @@ public interface EnregistrementRepository extends JpaRepository<Enregistrement, 
     List<Enregistrement> findBySeance_IdOrderByDateDepotAsc(Long seanceId);
     boolean existsBySeance_IdAndStatutAnalyse(Long seanceId, StatutAnalyse statutAnalyse);
     void deleteBySeance_Id(Long seanceId);
+    boolean existsBySeance_Id(Long seanceId);
 }

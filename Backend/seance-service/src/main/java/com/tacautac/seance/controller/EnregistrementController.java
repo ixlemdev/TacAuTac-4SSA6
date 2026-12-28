@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 import java.net.URI;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -32,5 +33,12 @@ public class EnregistrementController {
         return ResponseEntity.accepted()
                 .location(URI.create("/api/enregistrements/" + enregistrement.getId()))
                 .body(enregistrement);
+    }
+
+    @DeleteMapping("/enregistrements/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Supprimer un enregistrement et son fichier audio")
+    public void supprimer(@PathVariable Long id) {
+        enregistrementService.supprimer(id);
     }
 }

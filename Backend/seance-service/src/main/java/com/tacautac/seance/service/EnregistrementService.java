@@ -24,6 +24,7 @@ import com.tacautac.seance.dto.AudioRecuEvent;
 import org.springframework.context.ApplicationEventPublisher;
 import com.tacautac.seance.dto.AnalyseTermineeEvent;
 import com.tacautac.seance.dto.AnalyseEchoueeEvent;
+import com.tacautac.seance.dto.EnregistrementSupprimeEvent;
 
 @Service
 public class EnregistrementService {
@@ -102,6 +103,37 @@ public class EnregistrementService {
         enregistrement.echouer();
         enregistrements.save(enregistrement);
         mettreAJourSeance(enregistrement.getSeanceId());
+    }
+    @Transactional
+    public void supprimer(Long id) {
+        Enregistrement enregistrement = enregistrements.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Enregistrement introuvable : " + id));
+        SeanceEntrainement seance = seances.findById(enregistrement.getSeanceId()).orElseThrow();
+
+        // effacer la ligne en base + disk
+        enregistrements.delete(enregistrement);
+        effacer(enregistrement.getCheminFichier());
+
+        // update seance (si pas terminee)
+        if (seance.getStatut() != StatutSeance.TERMINEE) {
+            if (enregistrements.existsBySeance_Id(seance.getId())) {
+                mettreAJourSeance(seance.getId());
+            } else {
+                seance.changerStatut(StatutSeance.EN_COURS);
+            }
+        }
+
+        // prevenir les autres services
+        evenements.publishEvent(new EnregistrementSupprimeEvent(id, enregistrement.getAnalyseId(),
+                seance.getApprenantId()));
+    }
+
+    private void effacer(String chemin) {
+        try {
+            Files.deleteIfExists(dossierAudio.resolve(chemin));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     private void mettreAJourSeance(Long seanceId) {

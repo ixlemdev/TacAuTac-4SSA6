@@ -6,6 +6,7 @@ import com.tacautac.seance.dto.AudioRecuEvent;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
+import com.tacautac.seance.dto.EnregistrementSupprimeEvent;
 
 @Component
 public class AudioProducer {
@@ -21,5 +22,11 @@ public class AudioProducer {
     public void envoyer(AudioRecuEvent evenement) {
         kafkaTemplate.send(KafkaConfig.AUDIO_RECU, evenement.apprenantId(), evenement);
         System.out.println("Message envoyé dans audio.recu : " + evenement);
+    }
+
+    @TransactionalEventListener
+    public void envoyerSuppression(EnregistrementSupprimeEvent evenement) {
+        kafkaTemplate.send(KafkaConfig.ENREGISTREMENT_SUPPRIME, evenement.apprenantId(), evenement);
+        System.out.println("Message envoyé dans enregistrement.supprime : " + evenement);
     }
 }
