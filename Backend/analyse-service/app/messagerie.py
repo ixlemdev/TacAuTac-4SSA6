@@ -2,8 +2,10 @@ import asyncio
 import json
 import os
 
-from aiokafka import AIOKafkaConsumer
+from aiokafka import AIOKafkaConsumer, AIOKafkaProducer
 from aiokafka.errors import KafkaConnectionError
+
+from app.analyse import analyser
 
 KAFKA_BOOTSTRAP = os.getenv("KAFKA_BOOTSTRAP", "localhost:9092")
 
@@ -25,19 +27,29 @@ async def lire_les_messages():
         group_id="analyse-service",
         auto_offset_reset="earliest",
     )
+    ecrivain = AIOKafkaProducer(bootstrap_servers=KAFKA_BOOTSTRAP)
     try:
         await lecteur.start()
+        await ecrivain.start()
         print("MS-IA écoute audio.recu")
         async for message in lecteur:
-            traiter(message.value)
+            await traiter(message.value, ecrivain)
     finally:
         await lecteur.stop()
+        await ecrivain.stop()
 
 
-def traiter(contenu: bytes):
+async def traiter(contenu: bytes, ecrivain: AIOKafkaProducer):
     try:
         audio = json.loads(contenu)
-    except ValueError:
+        print("Audio reçu :", audio)
+        resultat = await analyser(audio)
+    except (ValueError, KeyError, TypeError):
         print("Message illisible, ignoré :", contenu)
         return
-    print("Audio reçu :", audio)
+    await ecrivain.send_and_wait(
+        "analyse.terminee",
+        key=resultat["apprenantId"].encode(),
+        value=json.dumps(resultat).encode(),
+    )
+    print("Analyse envoyée :", resultat)
