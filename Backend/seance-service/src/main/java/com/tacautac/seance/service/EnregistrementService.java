@@ -22,20 +22,26 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
+import com.tacautac.seance.dto.AudioRecuEvent;
+import org.springframework.context.ApplicationEventPublisher;
 
 @Service
 public class EnregistrementService {
 
     private final SeanceRepository seances;
     private final EnregistrementRepository enregistrements;
+    private final ApplicationEventPublisher evenements;
     private final Path dossierAudio;
     private final int dureeMaxSec;
 
     public EnregistrementService(SeanceRepository seances, EnregistrementRepository enregistrements,
+                                 ApplicationEventPublisher evenements,
                                  @Value("${tacautac.stockage.dossier-audio:./uploads/audio}") String dossierAudio,
-                                 @Value("${tacautac.stockage.duree-max-sec:60}") int dureeMaxSec) {
+                                 @Value("${tacautac.stockage.duree-max-sec:60}") int dureeMaxSec)
+    {
         this.seances = seances;
         this.enregistrements = enregistrements;
+        this.evenements = evenements;
         this.dossierAudio = Path.of(dossierAudio);
         this.dureeMaxSec = dureeMaxSec;
     }
@@ -62,8 +68,14 @@ public class EnregistrementService {
 
         // noter l'enregistrement en base, la seance attend maintenant l'analyse
         seance.changerStatut(StatutSeance.EN_ANALYSE);
-        return enregistrements.save(new Enregistrement(seance, chemin, format, dureeSec, fichier.getSize(),
-                LocalDateTime.now(), StatutAnalyse.EN_ATTENTE, null, null));
+        Enregistrement enregistrement = enregistrements.save(new Enregistrement(seance, chemin, format, dureeSec,
+                fichier.getSize(), LocalDateTime.now(), StatutAnalyse.EN_ATTENTE, null, null));
+
+        // prevenir MS-IA
+        evenements.publishEvent(new AudioRecuEvent(enregistrement.getId(), seanceId, seance.getApprenantId(),
+                seance.getLangue(), seance.getNiveau(), seance.getSujetId(), seance.getContexte(),
+                seance.getExamenId(), enregistrement.getDateDepot().toString()));
+        return enregistrement;
     }
 
     private FormatAudio trouverFormat(String type) {
