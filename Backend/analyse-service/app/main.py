@@ -1,10 +1,12 @@
 """MS-IA analyse-service : application FastAPI.
 """
+import asyncio
 import os
 from contextlib import asynccontextmanager
 
 import py_eureka_client.eureka_client as eureka_client
 from fastapi import FastAPI
+from app.messagerie import ecouter
 
 # Configuration lue dans les variables d'environnement, avec une valeur par défaut pour le poste local
 NOM_SERVICE = "analyse-service"
@@ -28,7 +30,12 @@ async def cycle_de_vie(app: FastAPI):
             health_check_url=f"{URL_SERVICE}/health",
             status_page_url=f"{URL_SERVICE}/info",
         )
+    # ecouter Kafka en arriere-plan, sans bloquer l'API
+    ecoute = asyncio.create_task(ecouter())
     yield
+    # a l'arret : fermer  la lecture
+    ecoute.cancel()
+    await asyncio.gather(ecoute, return_exceptions=True)
     # a l'arret désinscription
     if EUREKA_ENABLED:
         await eureka_client.stop_async()
