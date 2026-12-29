@@ -33,6 +33,8 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC).permitAll()
+                        // les autres endpoints Actuator (metrics) : ADMIN seulement
+                        .requestMatchers("/actuator/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/etablissements", "/api/groupes").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/etablissements/**").hasAnyRole("FORMATEUR", "ADMIN")
                         // APPRENANT aussi : il peut lire ses propres groupes (le service vérifie membreId = son id)

@@ -60,7 +60,18 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,metrics
+  info:
+    env:
+      # publie les propriétés info.* dans /actuator/info
+      enabled: true
+
+info:
+  app:
+    name: profil-service
+    version: 1.0.0
+    description: "MS1 : profils, consentement vocal, groupes et établissements"
+    team: Tac au Tac
 
 springdoc:
   swagger-ui:

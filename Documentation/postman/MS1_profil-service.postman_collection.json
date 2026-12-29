@@ -1,0 +1,1886 @@
+{
+  "info": {
+    "name": "MS1 profil-service - Démo",
+    "description": "Démo de MS1 en mode dev (sans Keycloak) : l'utilisateur est lu dans les en-têtes X-Utilisateur-*. Lancer le dossier 0 en premier, ou Run collection pour tout lancer. Les utilisateurs sont ceux de la barre jaune du Frontend.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0. Données de démo",
+      "item": [
+        {
+          "name": "Créer le profil de l'admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Utilisateur-Id",
+                "value": "admin-1"
+              },
+              {
+                "key": "X-Utilisateur-Roles",
+                "value": "ADMIN"
+              },
+              {
+                "key": "X-Utilisateur-Nom",
+                "value": "Admin"
+              },
+              {
+                "key": "X-Utilisateur-Prenom",
+                "value": "Super"
+              },
+              {
+                "key": "X-Utilisateur-Email",
+                "value": "admin@tacautac.tn"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profils",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profils"
+              ]
+            },
+            "description": "201 au premier lancement, 409 si le profil existe déjà.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"langueCible\": \"FR\",\n  \"niveauCible\": \"C2\",\n  \"certificationVisee\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201 ou 409', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));",
+                  "if (pm.response.code === 201) pm.test('en-tête Location', () => pm.response.to.have.header('Location'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Créer le profil du formateur",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Utilisateur-Id",
+                "value": "formateur-1"
+              },
+              {
+                "key": "X-Utilisateur-Roles",
+                "value": "FORMATEUR"
+              },
+              {
+                "key": "X-Utilisateur-Nom",
+                "value": "Ben Ali"
+              },
+              {
+                "key": "X-Utilisateur-Prenom",
+                "value": "Sami"
+              },
+              {
+                "key": "X-Utilisateur-Email",
+                "value": "formateur1@tacautac.tn"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profils",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profils"
+              ]
+            },
+            "description": "201 au premier lancement, 409 si le profil existe déjà.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"langueCible\": \"FR\",\n  \"niveauCible\": \"C2\",\n  \"certificationVisee\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201 ou 409', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Créer le profil de l'apprenant 1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Utilisateur-Id",
+                "value": "apprenant-1"
+              },
+              {
+                "key": "X-Utilisateur-Roles",
+                "value": "APPRENANT"
+              },
+              {
+                "key": "X-Utilisateur-Nom",
+                "value": "Matoussi"
+              },
+              {
+                "key": "X-Utilisateur-Prenom",
+                "value": "Nada"
+              },
+              {
+                "key": "X-Utilisateur-Email",
+                "value": "apprenant1@tacautac.tn"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profils",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profils"
+              ]
+            },
+            "description": "201 au premier lancement, 409 si le profil existe déjà.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"langueCible\": \"FR\",\n  \"niveauCible\": \"B2\",\n  \"certificationVisee\": \"DELF B2\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201 ou 409', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Créer le profil de l'apprenant 2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Utilisateur-Id",
+                "value": "apprenant-2"
+              },
+              {
+                "key": "X-Utilisateur-Roles",
+                "value": "APPRENANT"
+              },
+              {
+                "key": "X-Utilisateur-Nom",
+                "value": "Trabelsi"
+              },
+              {
+                "key": "X-Utilisateur-Prenom",
+                "value": "Yassine"
+              },
+              {
+                "key": "X-Utilisateur-Email",
+                "value": "apprenant2@tacautac.tn"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profils",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profils"
+              ]
+            },
+            "description": "201 au premier lancement, 409 si le profil existe déjà.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"langueCible\": \"EN\",\n  \"niveauCible\": \"C1\",\n  \"certificationVisee\": \"IELTS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201 ou 409', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Créer l'établissement ESPRIT (admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Utilisateur-Id",
+                "value": "admin-1"
+              },
+              {
+                "key": "X-Utilisateur-Roles",
+                "value": "ADMIN"
+              },
+              {
+                "key": "X-Utilisateur-Nom",
+                "value": "Admin"
+              },
+              {
+                "key": "X-Utilisateur-Prenom",
+                "value": "Super"
+              },
+              {
+                "key": "X-Utilisateur-Email",
+                "value": "admin@tacautac.tn"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/etablissements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "etablissements"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"ESPRIT\",\n  \"ville\": \"Tunis\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "pm.collectionVariables.set('etablissementId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Créer le groupe FR B2 (admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Utilisateur-Id",
+                "value": "admin-1"
+              },
+              {
+                "key": "X-Utilisateur-Roles",
+                "value": "ADMIN"
+              },
+              {
+                "key": "X-Utilisateur-Nom",
+                "value": "Admin"
+              },
+              {
+                "key": "X-Utilisateur-Prenom",
+                "value": "Super"
+              },
+              {
+                "key": "X-Utilisateur-Email",
+                "value": "admin@tacautac.tn"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/groupes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "groupes"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Français B2 - Groupe A\",\n  \"langue\": \"FR\",\n  \"niveau\": \"B2\",\n  \"formateurId\": \"formateur-1\",\n  \"etablissementId\": {{etablissementId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "pm.collectionVariables.set('groupeId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1. Profil",
+      "item": [
+        {
+          "name": "Mon profil",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Utilisateur-Id",
+                "value": "apprenant-1"
+              },
+              {
+                "key": "X-Utilisateur-Roles",
+                "value": "APPRENANT"
+              },
+              {
+                "key": "X-Utilisateur-Nom",
+                "value": "Matoussi"
+              },
+              {
+                "key": "X-Utilisateur-Prenom",
+                "value": "Nada"
+              },
+              {
+                "key": "X-Utilisateur-Email",
+                "value": "apprenant1@tacautac.tn"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profils/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profils",
+                "me"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('profil de apprenant-1', () => pm.expect(pm.response.json().id).to.eql('apprenant-1'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Modifier mon profil",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Utilisateur-Id",
+                "value": "apprenant-1"
+              },
+              {
+                "key": "X-Utilisateur-Roles",
+                "value": "APPRENANT"
+              },
+              {
+                "key": "X-Utilisateur-Nom",
+                "value": "Matoussi"
+              },
+              {
+                "key": "X-Utilisateur-Prenom",
+                "value": "Nada"
+              },
+              {
+                "key": "X-Utilisateur-Email",
+                "value": "apprenant1@tacautac.tn"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profils/apprenant-1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profils",
+                "apprenant-1"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"langueCible\": \"FR\",\n  \"niveauCible\": \"C1\",\n  \"certificationVisee\": \"DALF C1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('niveau cible C1', () => pm.expect(pm.response.json().niveauCible).to.eql('C1'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Donner le consentement vocal",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-Utilisateur-Id",
+                "value": "apprenant-1"
+              },
+              {
+                "key": "X-Utilisateur-Roles",
+                "value": "APPRENANT"
+              },
+              {
+                "key": "X-Utilisateur-Nom",
+                "value": "Matoussi"
+              },
+              {
+                "key": "X-Utilisateur-Prenom",
+                "value": "Nada"
+              },
+              {
+                "key": "X-Utilisateur-Email",
+                "value": "apprenant1@tacautac.tn"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profils/apprenant-1/consentement",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profils",
+                "apprenant-1",
+                "consentement"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"consentementVocal\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('consentement donné', () => pm.expect(pm.response.json().consentementVocal).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lire un profil comme seance-service (rôle SERVICE)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Utilisateur-Id",
+                "value": "seance-service"
+              },
+              {
+                "key": "X-Utilisateur-Roles",
+                "value": "SERVICE"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profils/apprenant-1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profils",
+                "apprenant-1"
+              ]
+            },
+            "description": "C'est l'appel que MS3 fait avec OpenFeign."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Groupes",
+      "item": [
+        {
+          "name": "Ajouter l'apprenant 1 au groupe",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Utilisateur-Id",
+                "value": "formateur-1"
+              },
+              {
+                "key": "X-Utilisateur-Roles",
+                "value": "FORMATEUR"
+              },
+              {
+                "key": "X-Utilisateur-Nom",
+                "value": "Ben Ali"
+              },
+              {
+                "key": "X-Utilisateur-Prenom",
+                "value": "Sami"
+              },
+              {
+                "key": "X-Utilisateur-Email",
+                "value": "formateur1@tacautac.tn"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/groupes/{{groupeId}}/membres",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "groupes",
+                "{{groupeId}}",
+                "membres"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"profilId\": \"apprenant-1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ajouter l'apprenant 2 au groupe",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Utilisateur-Id",
+                "value": "formateur-1"
+              },
+              {
+                "key": "X-Utilisateur-Roles",
+                "value": "FORMATEUR"
+              },
+              {
+                "key": "X-Utilisateur-Nom",
+                "value": "Ben Ali"
+              },
+              {
+                "key": "X-Utilisateur-Prenom",
+                "value": "Sami"
+              },
+              {
+                "key": "X-Utilisateur-Email",
+                "value": "formateur1@tacautac.tn"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/groupes/{{groupeId}}/membres",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "groupes",
+                "{{groupeId}}",
+                "membres"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"profilId\": \"apprenant-2\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Membres du groupe",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Utilisateur-Id",
+                "value": "formateur-1"
+              },
+              {
+                "key": "X-Utilisateur-Roles",
+                "value": "FORMATEUR"
+              },
+              {
+                "key": "X-Utilisateur-Nom",
+                "value": "Ben Ali"
+              },
+              {
+                "key": "X-Utilisateur-Prenom",
+                "value": "Sami"
+              },
+              {
+                "key": "X-Utilisateur-Email",
+                "value": "formateur1@tacautac.tn"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/groupes/{{groupeId}}/membres",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "groupes",
+                "{{groupeId}}",
+                "membres"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('2 membres', () => pm.expect(pm.response.json()).to.have.lengthOf(2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mes groupes (apprenant)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Utilisateur-Id",
+                "value": "apprenant-1"
+              },
+              {
+                "key": "X-Utilisateur-Roles",
+                "value": "APPRENANT"
+              },
+              {
+                "key": "X-Utilisateur-Nom",
+                "value": "Matoussi"
+              },
+              {
+                "key": "X-Utilisateur-Prenom",
+                "value": "Nada"
+              },
+              {
+                "key": "X-Utilisateur-Email",
+                "value": "apprenant1@tacautac.tn"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/groupes?membreId=apprenant-1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "groupes"
+              ],
+              "query": [
+                {
+                  "key": "membreId",
+                  "value": "apprenant-1"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('au moins un groupe', () => pm.expect(pm.response.json()).to.not.be.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Groupes du formateur",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Utilisateur-Id",
+                "value": "formateur-1"
+              },
+              {
+                "key": "X-Utilisateur-Roles",
+                "value": "FORMATEUR"
+              },
+              {
+                "key": "X-Utilisateur-Nom",
+                "value": "Ben Ali"
+              },
+              {
+                "key": "X-Utilisateur-Prenom",
+                "value": "Sami"
+              },
+              {
+                "key": "X-Utilisateur-Email",
+                "value": "formateur1@tacautac.tn"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/groupes?formateurId=formateur-1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "groupes"
+              ],
+              "query": [
+                {
+                  "key": "formateurId",
+                  "value": "formateur-1"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Groupes de l'établissement",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Utilisateur-Id",
+                "value": "admin-1"
+              },
+              {
+                "key": "X-Utilisateur-Roles",
+                "value": "ADMIN"
+              },
+              {
+                "key": "X-Utilisateur-Nom",
+                "value": "Admin"
+              },
+              {
+                "key": "X-Utilisateur-Prenom",
+                "value": "Super"
+              },
+              {
+                "key": "X-Utilisateur-Email",
+                "value": "admin@tacautac.tn"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/etablissements/{{etablissementId}}/groupes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "etablissements",
+                "{{etablissementId}}",
+                "groupes"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('1 groupe', () => pm.expect(pm.response.json()).to.have.lengthOf(1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Retirer l'apprenant 2",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Utilisateur-Id",
+                "value": "formateur-1"
+              },
+              {
+                "key": "X-Utilisateur-Roles",
+                "value": "FORMATEUR"
+              },
+              {
+                "key": "X-Utilisateur-Nom",
+                "value": "Ben Ali"
+              },
+              {
+                "key": "X-Utilisateur-Prenom",
+                "value": "Sami"
+              },
+              {
+                "key": "X-Utilisateur-Email",
+                "value": "formateur1@tacautac.tn"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/groupes/{{groupeId}}/membres/apprenant-2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "groupes",
+                "{{groupeId}}",
+                "membres",
+                "apprenant-2"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 204', () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Erreurs et droits",
+      "item": [
+        {
+          "name": "401 : utilisateur absent",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/profils/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profils",
+                "me"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 401', () => pm.expect(pm.response.code).to.be.oneOf([401]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "403 : lire le profil d'un autre apprenant",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Utilisateur-Id",
+                "value": "apprenant-2"
+              },
+              {
+                "key": "X-Utilisateur-Roles",
+                "value": "APPRENANT"
+              },
+              {
+                "key": "X-Utilisateur-Nom",
+                "value": "Trabelsi"
+              },
+              {
+                "key": "X-Utilisateur-Prenom",
+                "value": "Yassine"
+              },
+              {
+                "key": "X-Utilisateur-Email",
+                "value": "apprenant2@tacautac.tn"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profils/apprenant-1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profils",
+                "apprenant-1"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 403', () => pm.expect(pm.response.code).to.be.oneOf([403]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "403 : un apprenant crée un établissement",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Utilisateur-Id",
+                "value": "apprenant-1"
+              },
+              {
+                "key": "X-Utilisateur-Roles",
+                "value": "APPRENANT"
+              },
+              {
+                "key": "X-Utilisateur-Nom",
+                "value": "Matoussi"
+              },
+              {
+                "key": "X-Utilisateur-Prenom",
+                "value": "Nada"
+              },
+              {
+                "key": "X-Utilisateur-Email",
+                "value": "apprenant1@tacautac.tn"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/etablissements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "etablissements"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"X\",\n  \"ville\": \"Y\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 403', () => pm.expect(pm.response.code).to.be.oneOf([403]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "404 : profil inconnu",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Utilisateur-Id",
+                "value": "admin-1"
+              },
+              {
+                "key": "X-Utilisateur-Roles",
+                "value": "ADMIN"
+              },
+              {
+                "key": "X-Utilisateur-Nom",
+                "value": "Admin"
+              },
+              {
+                "key": "X-Utilisateur-Prenom",
+                "value": "Super"
+              },
+              {
+                "key": "X-Utilisateur-Email",
+                "value": "admin@tacautac.tn"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profils/inconnu",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profils",
+                "inconnu"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 404', () => pm.expect(pm.response.code).to.be.oneOf([404]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "400 : langue invalide",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Utilisateur-Id",
+                "value": "apprenant-1"
+              },
+              {
+                "key": "X-Utilisateur-Roles",
+                "value": "APPRENANT"
+              },
+              {
+                "key": "X-Utilisateur-Nom",
+                "value": "Matoussi"
+              },
+              {
+                "key": "X-Utilisateur-Prenom",
+                "value": "Nada"
+              },
+              {
+                "key": "X-Utilisateur-Email",
+                "value": "apprenant1@tacautac.tn"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profils/apprenant-1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profils",
+                "apprenant-1"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"langueCible\": \"DE\",\n  \"niveauCible\": \"B2\",\n  \"certificationVisee\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "409 : profil déjà créé",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Utilisateur-Id",
+                "value": "apprenant-1"
+              },
+              {
+                "key": "X-Utilisateur-Roles",
+                "value": "APPRENANT"
+              },
+              {
+                "key": "X-Utilisateur-Nom",
+                "value": "Matoussi"
+              },
+              {
+                "key": "X-Utilisateur-Prenom",
+                "value": "Nada"
+              },
+              {
+                "key": "X-Utilisateur-Email",
+                "value": "apprenant1@tacautac.tn"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profils",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profils"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"langueCible\": \"FR\",\n  \"niveauCible\": \"B2\",\n  \"certificationVisee\": \"DELF B2\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "400 : créer un profil sans niveau cible",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Utilisateur-Id",
+                "value": "apprenant-1"
+              },
+              {
+                "key": "X-Utilisateur-Roles",
+                "value": "APPRENANT"
+              },
+              {
+                "key": "X-Utilisateur-Nom",
+                "value": "Matoussi"
+              },
+              {
+                "key": "X-Utilisateur-Prenom",
+                "value": "Nada"
+              },
+              {
+                "key": "X-Utilisateur-Email",
+                "value": "apprenant1@tacautac.tn"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profils",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profils"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"langueCible\": \"FR\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "400 : consentement vide",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-Utilisateur-Id",
+                "value": "apprenant-1"
+              },
+              {
+                "key": "X-Utilisateur-Roles",
+                "value": "APPRENANT"
+              },
+              {
+                "key": "X-Utilisateur-Nom",
+                "value": "Matoussi"
+              },
+              {
+                "key": "X-Utilisateur-Prenom",
+                "value": "Nada"
+              },
+              {
+                "key": "X-Utilisateur-Email",
+                "value": "apprenant1@tacautac.tn"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profils/apprenant-1/consentement",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profils",
+                "apprenant-1",
+                "consentement"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "403 : changer le consentement d'un autre",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-Utilisateur-Id",
+                "value": "apprenant-2"
+              },
+              {
+                "key": "X-Utilisateur-Roles",
+                "value": "APPRENANT"
+              },
+              {
+                "key": "X-Utilisateur-Nom",
+                "value": "Matoussi"
+              },
+              {
+                "key": "X-Utilisateur-Prenom",
+                "value": "Nada"
+              },
+              {
+                "key": "X-Utilisateur-Email",
+                "value": "apprenant1@tacautac.tn"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profils/apprenant-1/consentement",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profils",
+                "apprenant-1",
+                "consentement"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"consentementVocal\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "404 : consentement sans profil créé",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-Utilisateur-Id",
+                "value": "apprenant-9"
+              },
+              {
+                "key": "X-Utilisateur-Roles",
+                "value": "APPRENANT"
+              },
+              {
+                "key": "X-Utilisateur-Nom",
+                "value": "Matoussi"
+              },
+              {
+                "key": "X-Utilisateur-Prenom",
+                "value": "Nada"
+              },
+              {
+                "key": "X-Utilisateur-Email",
+                "value": "apprenant1@tacautac.tn"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profils/apprenant-9/consentement",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profils",
+                "apprenant-9",
+                "consentement"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"consentementVocal\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "403 : membres d'un groupe d'un autre formateur",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Utilisateur-Id",
+                "value": "formateur-2"
+              },
+              {
+                "key": "X-Utilisateur-Roles",
+                "value": "FORMATEUR"
+              },
+              {
+                "key": "X-Utilisateur-Nom",
+                "value": "Ben Ali"
+              },
+              {
+                "key": "X-Utilisateur-Prenom",
+                "value": "Sami"
+              },
+              {
+                "key": "X-Utilisateur-Email",
+                "value": "formateur1@tacautac.tn"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/groupes/{{groupeId}}/membres",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "groupes",
+                "{{groupeId}}",
+                "membres"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "404 : membres d'un groupe inconnu",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Utilisateur-Id",
+                "value": "formateur-1"
+              },
+              {
+                "key": "X-Utilisateur-Roles",
+                "value": "FORMATEUR"
+              },
+              {
+                "key": "X-Utilisateur-Nom",
+                "value": "Ben Ali"
+              },
+              {
+                "key": "X-Utilisateur-Prenom",
+                "value": "Sami"
+              },
+              {
+                "key": "X-Utilisateur-Email",
+                "value": "formateur1@tacautac.tn"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/groupes/999999/membres",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "groupes",
+                "999999",
+                "membres"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Actuator",
+      "item": [
+        {
+          "name": "Santé",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actuator",
+                "health"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('UP', () => pm.expect(pm.response.json().status).to.eql('UP'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Informations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/info",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actuator",
+                "info"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('nom du service', () => pm.expect(pm.response.json().app.name).to.eql('profil-service'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Liste des métriques",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/metrics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actuator",
+                "metrics"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mémoire utilisée",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/metrics/jvm.memory.used",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actuator",
+                "metrics",
+                "jvm.memory.used"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Requêtes HTTP reçues",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/metrics/http.server.requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actuator",
+                "metrics",
+                "http.server.requests"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8081"
+    },
+    {
+      "key": "etablissementId",
+      "value": "1"
+    },
+    {
+      "key": "groupeId",
+      "value": "1"
+    }
+  ]
+}
