@@ -1,0 +1,10 @@
+# Partie 3, question 2.b : 10 appels de GET /api/seances par la Gateway (seance-service sur 8083 et 8093)
+# Instances choisies : 8083 8093 8083 8093 8083 8093 8083 8093 8083 8093 => Round Robin (RoundRobinLoadBalancer, strategie par defaut)
+2026-12-10T03:16:13.689 o.s.c.g.h.RoutePredicateHandlerMapping   : Route matched: seance
+2026-12-10T03:16:13.690 r.netty.http.client.HttpClientConnect    : [37b03912-15, L:/192.168.1.100:62311 - R:/192.168.1.100:8083] Handler is being applied: {uri=http://192.168.1.100:8083/api/seances, m
+2026-12-10T03:16:13.701 o.s.c.g.h.RoutePredicateHandlerMapping   : Route matched: seance
+2026-12-10T03:16:13.702 r.netty.http.client.HttpClientConnect    : [490a8144-2, L:/192.168.1.100:62537 - R:/192.168.1.100:8093] Handler is being applied: {uri=http://192.168.1.100:8093/api/seances, me
+2026-12-10T03:16:13.714 o.s.c.g.h.RoutePredicateHandlerMapping   : Route matched: seance
+2026-12-10T03:16:13.715 r.netty.http.client.HttpClientConnect    : [37b03912-16, L:/192.168.1.100:62311 - R:/192.168.1.100:8083] Handler is being applied: {uri=http://192.168.1.100:8083/api/seances, m
+2026-12-10T03:16:13.725 o.s.c.g.h.RoutePredicateHandlerMapping   : Route matched: seance
+2026-12-10T03:16:13.726 r.netty.http.client.HttpClientConnect    : [490a8144-3, L:/192.168.1.100:62537 - R:/192.168.1.100:8093] Handler is being applied: {uri=http://192.168.1.100:8093/api/seances, me

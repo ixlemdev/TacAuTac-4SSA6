@@ -1,10 +1,12 @@
 """MS-IA analyse-service : application FastAPI.
 """
+import asyncio
 import os
 from contextlib import asynccontextmanager
 
 import py_eureka_client.eureka_client as eureka_client
 from fastapi import FastAPI
+from app.messagerie import ecouter
 
 # Configuration lue dans les variables d'environnement, avec une valeur par défaut pour le poste local
 NOM_SERVICE = "analyse-service"
@@ -28,7 +30,12 @@ async def cycle_de_vie(app: FastAPI):
             health_check_url=f"{URL_SERVICE}/health",
             status_page_url=f"{URL_SERVICE}/info",
         )
+    # ecouter Kafka en arriere-plan, sans bloquer l'API
+    ecoute = asyncio.create_task(ecouter())
     yield
+    # a l'arret : fermer  la lecture
+    ecoute.cancel()
+    await asyncio.gather(ecoute, return_exceptions=True)
     # a l'arret désinscription
     if EUREKA_ENABLED:
         await eureka_client.stop_async()
@@ -47,14 +54,14 @@ def accueil():
     return {"service": NOM_SERVICE, "message": "MS-IA analyse-service est en marche"}
 
 
-@app.get("/health")
+@app.get("/health", tags=["Supervision"])
 def sante():
     # Pour l'instant : le service est UP dès qu'il répond.
     # Plus tard : DOWN (code 503) tant que les modèles d'IA ne sont pas chargés ou si MongoDB est injoignable.
     return {"status": "UP"}
 
 
-@app.get("/info")
+@app.get("/info", tags=["Supervision"])
 def informations():
     # Même format que /actuator/info des services Spring (info.app.*)
     return {
@@ -65,3 +72,9 @@ def informations():
             "team": "Tac au Tac",
         }
     }
+
+
+@app.get("/api/analyses", tags=["Analyses"], summary="Rechercher des analyses")
+def rechercher_analyses(enregistrementId: int | None = None, apprenantId: str | None = None) -> list[dict]:
+    # MongoDB n'est pas encore branché : aucune analyse n'est stockée, la liste est donc vide.
+    return []

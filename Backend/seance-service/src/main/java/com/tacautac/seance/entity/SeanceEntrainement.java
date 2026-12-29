@@ -58,6 +58,17 @@ public class SeanceEntrainement {
         this.dateDebut = dateDebut;
     }
 
+    public void changerDateDebut(LocalDateTime dateDebut) {
+        this.dateDebut = dateDebut;
+    }
+
+    public void terminer() {
+        this.statut = StatutSeance.TERMINEE;
+        this.dateFin = LocalDateTime.now();
+    }
+    public void changerStatut(StatutSeance statut) {
+        this.statut = statut;
+    }
     public Long getId() { return id; }
     public String getApprenantId() { return apprenantId; }
     public Long getSujetId() { return sujetId; }

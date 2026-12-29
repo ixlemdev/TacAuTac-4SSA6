@@ -50,13 +50,16 @@ TacAuTac-4SSA6/
 ├── Backend/                 un projet par microservice : Spring Boot, et Python pour MS-IA
 │   ├── profil-service/  contenu-service/  seance-service/  examen-service/
 │   ├── progression-service/  notification-service/  analyse-service/
-│   └── eureka-server/       annuaire des microservices (port 8761)
+│   ├── eureka-server/       annuaire des microservices (port 8761)
+│   ├── api-gateway/         point d'entrée unique (port 8080)
+│   └── mysql-init/          scripts SQL des bases MySQL et de leurs utilisateurs
 ├── Frontend/                application Angular
 ├── Documentation/
 │   ├── Presentation/        support de la présentation
 │   ├── Diagrams/            diagrammes (PNG) et leurs sources
 │   ├── services/            fiches de conception des microservices (Word)
-│   ├── captures/            captures d'écran (dashboard Eureka)
+│   ├── captures/            captures d'écran et extraits de logs des ateliers
+│   ├── postman/             collection Postman de l'atelier API Gateway
 │   └── Dossier_Technique_TacAuTac.docx 
 └── README.md
 ```
@@ -108,6 +111,228 @@ curl -s http://localhost:8761/eureka/apps/SEANCE-SERVICE | grep -E "<port|<statu
 
 Une instance apparaît dans le dashboard après 30 à 60 secondes. Sans MySQL, `seance-service` peut tourner sur une base en mémoire : `SPRING_PROFILES_ACTIVE=h2 ./mvnw spring-boot:run`. Le MS-IA se lance avec `uvicorn app.main:app --host 0.0.0.0 --port 8087` (voir `Backend/analyse-service/README.md`).
 
+## API Gateway
+
+Atelier n°6 « Implémentation API Gateway », réalisé par l'équipe : Nada Matoussi, Aziz Kthiri, Mohamed Islam Athmani, Adem Chebaane, Ramez Hafsi et Oumayma Bahba.
+
+`Backend/api-gateway` (Spring Cloud Gateway, port **8080**) est le seul point d'entrée du Frontend. Elle s'inscrit dans Eureka et transmet chaque requête au service propriétaire de l'URL, trouvé par son nom (`lb://`).
+
+| Préfixe d'URL | Service |
+| --- | --- |
+| `/api/profils/**`, `/api/groupes/**`, `/api/etablissements/**` | `lb://profil-service` |
+| `/api/sujets/**`, `/api/parcours/**`, `/api/modules/**`, `/api/exercices/**` | `lb://contenu-service` |
+| `/api/seances/**`, `/api/enregistrements/**` | `lb://seance-service` (circuit breaker `seanceCB`) |
+| `/api/examens/**`, `/api/attestations/**` | `lb://examen-service` |
+| `/api/progression/**` | `lb://progression-service` |
+| `/api/notifications/**` | `lb://notification-service` |
+| `/api/analyses/**` | `lb://analyse-service` (MS-IA, Python) |
+
+- Routes chargées : http://localhost:8080/actuator/gateway/routes
+- Configuration statique (adresse écrite en dur, Partie 2) puis dynamique avec Eureka (`lb://`, Partie 3) : voir l'historique git de la branche `atelier/gateway`.
+
+**Question 2.b : algorithme de load balancing par défaut.** Avec deux instances de `seance-service` (8083 et 8093), les logs de la Gateway montrent pour 10 requêtes : 8083, 8093, 8083, 8093… Chaque instance est choisie à tour de rôle : c'est **Round Robin** (`RoundRobinLoadBalancer`), la stratégie par défaut de Spring Cloud LoadBalancer. Extrait : [gateway-round-robin.txt](Documentation/captures/gateway-round-robin.txt).
+
+**Question 3 : autres algorithmes et Random pour seance-service.** Spring Cloud LoadBalancer propose Round Robin (par défaut) et Random ; on peut aussi filtrer ou pondérer la liste des instances : Weighted (poids par instance), zone préférée (Zone Preference), même instance que la requête précédente (Same Instance / Request-based Sticky Session), et instances en bonne santé seulement (Health Check). Netflix Ribbon offrait aussi Weighted Response Time et Zone Avoidance. Random est appliqué **uniquement** à `seance-service` avec `@LoadBalancerClient(name = "seance-service", configuration = RandomLoadBalancerConfig.class)` (classes `LoadBalancerConfig` et `RandomLoadBalancerConfig`) ; la classe de configuration n'est pas annotée `@Configuration`, sinon elle s'appliquerait à tous les services. Résultat : ordre aléatoire pour seance (32 requêtes vers 8083 et 28 vers 8093 sur 60), alors que le MS-IA lancé en deux instances reste en Round Robin. Extrait : [gateway-random-seance.txt](Documentation/captures/gateway-random-seance.txt).
+
+**Partie 4 : documentation et tests.** Portail Swagger unique : http://localhost:8080/swagger-ui.html (springdoc WebFlux dans la Gateway, qui lit `/docs/seance` et `/docs/analyse`).
+
+![Swagger unifié : seance-service](Documentation/captures/gateway-swagger-seance.png)
+
+![Swagger unifié : MS-IA analyse-service](Documentation/captures/gateway-swagger-analyse.png)
+
+Collection Postman (8 requêtes envoyées à la Gateway, avec un test de statut chacune) : [Atelier_API_Gateway.postman_collection.json](Documentation/postman/Atelier_API_Gateway.postman_collection.json), à importer dans Postman (**Import**), puis **Run collection**.
+
+**Bonus : circuit breaker.** Si `seance-service` ne répond plus, le disjoncteur `seanceCB` s'ouvre et la Gateway renvoie aussitôt un repli (503, « Service seance temporairement indisponible ») ; état visible sur http://localhost:8080/actuator/circuitbreakers. Test CLOSED → OPEN → HALF_OPEN → CLOSED : [gateway-circuit-breaker.txt](Documentation/captures/gateway-circuit-breaker.txt).
+
+Pour tout lancer : Eureka, puis les services (au moins `seance-service` et le MS-IA), puis la Gateway :
+
+```bash
+cd Backend/api-gateway && ./mvnw spring-boot:run
+```
+
+## Communication synchrone avec OpenFeign
+
+Atelier n°3 « Communication Synchrone avec Eureka et OpenFeign », réalisé par l'équipe : Nada Matoussi, Aziz Kthiri, Mohamed Islam Athmani, Adem Chebaane, Ramez Hafsi et Oumayma Bahba.
+
+L'atelier est appliqué à notre projet : `seance-service` (MS3) joue le rôle de `candidature`. Avant de démarrer une séance, il appelle deux autres microservices par leur nom Eureka, sans URL ni port écrits en dur :
+
+| Client Feign | Service appelé | Endpoint | Données utilisées |
+| --- | --- | --- | --- |
+| `ProfilClient` | `profil-service` (MS1) | `GET /api/profils/{id}` | existence du profil, `consentementVocal` |
+| `ContenuClient` | `contenu-service` (MS2) | `GET /api/sujets/{id}` | `actif`, `langue`, `niveau` |
+
+**API des séances**
+
+| Méthode | URL | Description | Codes |
+| --- | --- | --- | --- |
+| GET | `/api/seances` | liste, filtres facultatifs `apprenantId`, `sujetId`, `statut` | 200 |
+| GET | `/api/seances/{id}` | une séance avec le profil et le sujet (2 appels Feign) | 200, 404, 502, 503 |
+| POST | `/api/seances` | démarrer une séance (règles ci-dessous) | 201, 400, 403, 404, 409, 502, 503 |
+| PUT | `/api/seances/{id}` | changer `dateDebut`, ou clore avec `statut` = `TERMINEE` | 200, 400, 404, 409 |
+| DELETE | `/api/seances/{id}` | supprimer la séance et ses enregistrements | 204, 404 |
+
+**Règles vérifiées au démarrage d'une séance**
+
+| Règle | Sinon |
+| --- | --- |
+| le profil de l'apprenant existe | 404 |
+| l'apprenant a donné son consentement vocal | 403 |
+| le sujet existe | 404 |
+| le sujet est actif | 409 |
+| pas d'autre séance `EN_COURS` du même apprenant sur ce sujet | 409 |
+| `dateDebut` n'est pas dans le futur | 400 |
+
+L'atelier demande une contrainte d'unicité sur le couple. Ici un apprenant peut refaire un sujet une fois sa séance terminée : la règle porte donc seulement sur les séances `EN_COURS`, et elle est vérifiée dans `SeanceService`.
+
+**Erreurs distantes** (classes du package `exception`)
+
+| Situation | Exception | Réponse |
+| --- | --- | --- |
+| profil ou sujet introuvable | `RessourceIntrouvableException`, créée par notre `ErrorDecoder` à partir du 404 | 404 |
+| service arrêté, absent d'Eureka ou trop lent (plus de 5 s) | `ServiceIndisponibleException`, créée par le fallback Feign | 503 |
+| JSON illisible pour le DTO | `DecodeException` | 502 |
+
+![Dashboard Eureka](Documentation/captures/feign-eureka-dashboard.png)
+
+*Dashboard Eureka pendant les tests : `profil-service` tourne en deux instances (8081 et 8091). `contenu-service` et `seance-service` sont ici sur les ports de test 8092 et 8093.*
+
+**Résultat des 6 tests de l'atelier**
+
+| 1. POST réussi (201) | 2. Doublon refusé (409) |
+| --- | --- |
+| ![POST 201](Documentation/captures/feign-post-201.png) | ![POST 409](Documentation/captures/feign-post-409.png) |
+
+| 3. Sujet désactivé (409) | 4. Apprenant inexistant (404) |
+| --- | --- |
+| ![Sujet désactivé 409](Documentation/captures/feign-post-409-sujet-inactif.png) | ![POST 404](Documentation/captures/feign-post-404.png) |
+
+| 5. `profil-service` arrêté (503) | Séance enrichie avec le profil et le sujet (200) |
+| --- | --- |
+| ![POST 503](Documentation/captures/feign-post-503.png) | ![GET séance](Documentation/captures/feign-get-seance.png) |
+
+6. Appels Feign visibles dans la console de `seance-service` :
+
+![Appels Feign dans la console](Documentation/captures/feign-appels-console.png)
+
+**Bonus**
+
+- **Deux instances de `profil-service`** : les 10 appels Feign vont tour à tour vers 8081 et 8091 (round robin).
+
+  ![Round robin](Documentation/captures/feign-round-robin.png)
+
+- **Resilience4j et fallback Feign** : `ProfilClientFallback` et `ContenuClientFallback`. Si la moitié des derniers appels échoue, le circuit s'ouvre et le service en panne n'est plus appelé pendant 10 s. État visible sur http://localhost:8083/actuator/circuitbreakers, ici avec `profil-service` arrêté :
+
+  ![Circuit ouvert](Documentation/captures/feign-circuit-breaker.png)
+
+- **`ErrorDecoder` personnalisé** : `DecodeurErreursFeign` transforme les 404 distants en exception métier.
+
+**Lancer la démonstration**, une commande par terminal. L'API de `profil-service` est encore sur la branche `profil-service` de Nada : on la récupère dans un dossier à part.
+
+```bash
+git fetch && git worktree add ../tacautac-profil origin/profil-service
+# 1. Eureka
+cd Backend/eureka-server && ./mvnw spring-boot:run
+# 2. profil-service, profil "dev" : base H2 en mémoire, sans Keycloak
+cd ../tacautac-profil/Backend/profil-service && SPRING_PROFILES_ACTIVE=dev EUREKA_CLIENT_ENABLED=true sh mvnw spring-boot:run -Dlombok.version=1.18.42
+# 3. contenu-service
+cd Backend/contenu-service && ./mvnw spring-boot:run
+# 4. seance-service (h2 : sans MySQL)
+cd Backend/seance-service && SPRING_PROFILES_ACTIVE=h2 ./mvnw spring-boot:run
+```
+
+Le profil `dev` démarre avec une base vide : créer un profil et donner son consentement, puis démarrer une séance (attendre environ une minute que les services se voient dans Eureka).
+
+```bash
+ID=a1b2c3d4-0001-4000-8000-000000000001
+curl -X POST http://localhost:8081/api/profils -H 'Content-Type: application/json' -H "X-Utilisateur-Id: $ID" -H 'X-Utilisateur-Roles: APPRENANT' -H 'X-Utilisateur-Nom: Ben-Ali' -H 'X-Utilisateur-Prenom: Sara' -H 'X-Utilisateur-Email: sara@example.com' -d '{"langueCible":"FR","niveauCible":"B2"}'
+curl -X PATCH http://localhost:8081/api/profils/$ID/consentement -H 'Content-Type: application/json' -H "X-Utilisateur-Id: $ID" -H 'X-Utilisateur-Roles: APPRENANT' -d '{"consentementVocal":true}'
+curl -i -X POST http://localhost:8083/api/seances -H 'Content-Type: application/json' -d "{\"apprenantId\":\"$ID\",\"sujetId\":1}"
+```
+
+En mode `dev`, `seance-service` se présente à `profil-service` avec les en-têtes `X-Utilisateur-*` (voir `application.properties`). Avec Keycloak, ils seront remplacés par un jeton de service.
+
+## Communication asynchrone avec Kafka
+
+Atelier « Communication asynchrone », réalisé par l'équipe : Nada Matoussi, Aziz Kthiri, Mohamed Islam Athmani, Adem Chebaane, Ramez Hafsi et Oumayma Bahba.
+
+L'énoncé utilise RabbitMQ. Nous appliquons le même principe avec Kafka, le bus d'événements prévu par l'architecture du projet. Une analyse audio est longue : `seance-service` (MS3) prévient `analyse-service` (MS-IA) par un message et répond tout de suite à l'apprenant.
+
+| Énoncé (RabbitMQ) | Notre projet (Kafka) |
+| --- | --- |
+| Job, producteur | `seance-service`, en Java (`KafkaTemplate`) |
+| Candidat, consommateur | `analyse-service`, en Python (`aiokafka`) |
+| queue `jobQueue` | topic `audio.recu` |
+| `RabbitTemplate`, `@RabbitListener` | `KafkaTemplate`, `@KafkaListener` |
+
+**Les topics**
+
+| Topic | Producteur | Consommateur | Quand |
+| --- | --- | --- | --- |
+| `audio.recu` | `seance-service` | `analyse-service` | un audio est déposé |
+| `analyse.terminee` | `analyse-service` | `seance-service` | l'audio a reçu ses scores |
+| `analyse.echouee` | `analyse-service` | `seance-service` | l'audio n'a pas pu être analysé |
+| `enregistrement.supprime` | `seance-service` | aucun pour l'instant | un audio est supprimé |
+
+Les messages sont en JSON simple, lisible en Java comme en Python. Ils contiennent l'identifiant de l'enregistrement, jamais le fichier audio.
+
+**Les scores sont simulés** : `analyse-service` attend 3 secondes puis tire les notes au hasard. La vraie analyse (Whisper, wav2vec 2.0) viendra plus tard, dans `app/analyse.py`.
+
+**API des enregistrements**
+
+| Méthode | URL | Description | Codes |
+| --- | --- | --- | --- |
+| POST | `/api/seances/{id}/enregistrements` | déposer un audio (`fichier`, `dureeSec`) | 202, 400, 404, 409, 413, 415 |
+| GET | `/api/seances/{id}/enregistrements` | audios d'une séance, avec leur statut et leur score | 200, 404 |
+| DELETE | `/api/enregistrements/{id}` | supprimer un audio et son fichier | 204, 404 |
+
+**1. Dépôt d'un audio** : la réponse est `202 Accepted`, car l'analyse n'est pas encore faite.
+
+![Dépôt 202](Documentation/captures/kafka-depot-202.png)
+
+**2. La boucle complète** : l'audio passe de `EN_ATTENTE` à `TERMINEE`, et la séance de `EN_ANALYSE` à `ANALYSEE`.
+
+![Boucle complète](Documentation/captures/kafka-boucle.png)
+
+**3. Test de la communication asynchrone** : `analyse-service` est arrêté pendant le dépôt. Le message attend dans Kafka et il est traité au redémarrage.
+
+![MS-IA arrêté puis redémarré](Documentation/captures/kafka-msia-eteint.png)
+
+**4. Échec de l'analyse** : la séance passe en `ECHEC_ANALYSE`.
+
+![Échec](Documentation/captures/kafka-echec.png)
+
+**5. Suppression d'un audio** : le fichier et la ligne en base sont effacés, et un message prévient les autres services.
+
+![Suppression](Documentation/captures/kafka-suppression.png)
+
+*Pendant les captures, `seance-service` est sur le port de test 8093.*
+
+**Deux règles dans `seance-service`**
+
+- Le message part seulement quand l'enregistrement est sauvegardé en base (`@TransactionalEventListener`).
+- Un résultat reçu deux fois n'est pris en compte qu'une fois (consommateur idempotent).
+
+**Pas encore fait** : renvoyer `audio.recu` si Kafka était arrêté pendant le dépôt (l'audio reste alors `EN_ATTENTE`), réessayer 3 fois une analyse en échec, relancer une analyse.
+
+**Lancer la démonstration**, une commande par terminal, avec Docker démarré :
+
+```bash
+# 1. Kafka (les fois suivantes : docker start tacautac-kafka)
+docker run -d --name tacautac-kafka -p 9092:9092 apache/kafka:3.9.1
+# 2. Eureka
+cd Backend/eureka-server && ./mvnw spring-boot:run
+# 3. seance-service (h2 : sans MySQL), une seule instance
+cd Backend/seance-service && SPRING_PROFILES_ACTIVE=h2 ./mvnw spring-boot:run
+# 4. analyse-service (ajouter ECHEC_SIMULE=true devant .venv pour tester l'échec)
+cd Backend/analyse-service && .venv/bin/pip install -r requirements.txt && .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8087
+```
+
+Puis déposer un audio et regarder son statut quelques secondes après :
+
+```bash
+curl -i -F "fichier=@mon-audio.wav;type=audio/wav" -F dureeSec=4 http://localhost:8083/api/seances/1/enregistrements
+curl http://localhost:8083/api/seances/1/enregistrements
+```
 
 ## Gestion de projet
 
