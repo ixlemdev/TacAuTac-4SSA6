@@ -95,9 +95,10 @@ class ProfilApiTest {
         creerProfil("f2", "FORMATEUR");
         creerProfil("a1", "APPRENANT");
 
-        // sans jeton : 401 ; apprenant sur une route de groupe : 403 (règle d'URL)
+        // sans jeton : 401 ; un apprenant lit ses propres groupes ("Mes groupes"), pas ceux d'un autre : 403
         mvc.perform(get("/api/groupes?membreId=a1")).andExpect(status().isUnauthorized());
-        mvc.perform(en(get("/api/groupes?membreId=a1"), "a1", "APPRENANT")).andExpect(status().isForbidden());
+        mvc.perform(en(get("/api/groupes?membreId=a1"), "a1", "APPRENANT")).andExpect(status().isOk());
+        mvc.perform(en(get("/api/groupes?membreId=a1"), "a2", "APPRENANT")).andExpect(status().isForbidden());
 
         mvc.perform(en(post("/api/etablissements"), "f1", "FORMATEUR")
                 .content("{\"nom\":\"ESPRIT\",\"ville\":\"Tunis\"}")).andExpect(status().isForbidden());

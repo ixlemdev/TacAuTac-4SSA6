@@ -8,9 +8,9 @@ spring:
     # Le service démarre même si le Config Server est arrêté
     import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
   datasource:
-    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/tacautac_profil?createDatabaseIfNotExist=true&serverTimezone=UTC
-    username: ${MYSQL_USER:profil_user}
-    password: ${MYSQL_PASSWORD:profil_pass}
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/tacautac_profil?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
   jpa:
     hibernate:
       ddl-auto: update
@@ -22,11 +22,11 @@ spring:
       resourceserver:
         jwt:
           # émetteur attendu dans le champ "iss" du JWT (realm tacautac)
-          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/tacautac}
+          issuer-uri: ${KEYCLOAK_ISSUER:http://localhost:8180/realms/tacautac}
           # clés publiques de Keycloak (sous Docker : http://keycloak:8180/...)
           jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/tacautac/protocol/openid-connect/certs}
   kafka:
-    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
     consumer:
       group-id: profil-service
       auto-offset-reset: earliest
@@ -49,6 +49,8 @@ tacautac:
 
 eureka:
   client:
+    # EUREKA_ENABLED=false pour lancer le service seul, sans Eureka
+    enabled: ${EUREKA_ENABLED:true}
     service-url:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
   instance:
