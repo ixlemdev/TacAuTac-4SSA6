@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tac au Tac · Oral blanc</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5ef;color:#162f34;font:16px/1.5 system-ui}
+main{max-width:930px;margin:5vh auto;padding:20px}header,.row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #ccd4d0;padding-bottom:18px}
+b{font-size:23px;letter-spacing:-1px}a{color:#126655}h1{font:normal clamp(34px,6vw,60px) Georgia;margin:30px 0 18px}
+section{background:white;border:1px solid #dde2da;border-radius:18px;padding:24px;margin:16px 0}
+label{flex:1;min-width:130px;font-size:14px}input,select,button{display:block;width:100%;padding:12px;border-radius:9px;border:1px solid #bccdc8;background:white;color:inherit;font:inherit;margin-top:5px}
+button{width:auto;background:#124f48;color:white;cursor:pointer;border:0;font-weight:600}button:hover{background:#0b3934}
+button:disabled{opacity:.42;cursor:default}output{font:32px ui-monospace,monospace}#state{background:#dcf6dd;border-radius:30px;padding:5px 14px}
+#notice{color:#a33720}#prompt{font:25px/1.4 Georgia}small{color:#536560}#report{white-space:pre-line}
+</style>
+<main>
+<header><b>Tac au Tac</b><span>MS4 · Expression orale</span><a href="/swagger-ui.html">Documentation API ↗</a></header>
+<h1>Épreuve blanche</h1>
+<small>Le chronomètre indique le temps écoulé dans l’étape en cours. Enregistrez vos deux passages dans Séance.</small>
+<section>
+<label>Jeton Keycloak de l’apprenant<input type="password" autocomplete="off" id="token" placeholder="Jeton d’accès sans le préfixe Bearer"></label>
+<div class="row">
+<label>Certification<input id="cert" value="DELF" maxlength="80"></label>
+<label>Langue<select id="lang"><option>FR</option><option>EN</option></select></label>
+<label>Niveau<select id="level"><option>B2</option><option>B1</option><option>C1</option><option>C2</option></select></label>
+<button id="create">Tirer un sujet</button></div>
+<p id="notice" role="alert"></p>
+</section>
+<section>
+<div class="row"><span id="state">En attente</span><output id="time">00:00</output><span id="ref"></span></div>
+<p id="prompt">Votre consigne apparaîtra ici.</p>
+<div class="row"><button id="start" disabled>Commencer le passage</button><button id="cancel" disabled>Annuler l’épreuve</button></div>
+<div class="row">
+<label>Enregistrement du monologue<input type="number" id="mono" min="1"></label>
+<label>Enregistrement de l’interaction<input type="number" id="inter" min="1"></label>
+<button id="send" disabled>Passer en analyse</button></div>
+<p id="report" aria-live="polite"></p><button id="refresh" disabled>Actualiser le bilan</button>
+</section>
+</main>
+<script>
+const el=id=>document.getElementById(id)
+let current, since
+setInterval(()=>{
+ if(since){
+  const sec=Math.floor((Date.now()-since)/1000)
+  el('time').textContent=[Math.floor(sec/60),sec%60].map(x=>String(x).padStart(2,'0')).join(':')
+ }
+},500)
+async function api(path,method='GET',data){
+ const token=el('token').value.trim()
+ if(!token)throw Error('Ajoutez votre jeton Keycloak.')
+ const res=await fetch('/api/examens'+path,{method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(data)})
+ const body=await res.json().catch(()=>({}))
+ if(!res.ok)throw Error(body.detail||({401:'Jeton invalide ou expiré.',403:'Accès refusé.',503:'Service indisponible.'}[res.status]||'Erreur '+res.status))
+ return body
+}
+function action(id,fn){
+ el(id).onclick=async()=>{
+  el('notice').textContent=''
+  try{await fn()}catch(e){el('notice').textContent=e.message}
+ }
+}
+function show(e){
+ current=e.id
+ el('ref').textContent='Épreuve nº '+current
+ el('state').textContent=e.statut
+ el('start').disabled=e.statut!=='PREPARATION'
+ el('send').disabled=e.statut!=='PASSAGE'
+ el('cancel').disabled=!['PREPARATION','PASSAGE'].includes(e.statut)
+ el('create').disabled=!el('cancel').disabled
+ el('refresh').disabled=false
+ since=el('cancel').disabled?null:Date.now()
+ if(since)el('time').textContent='00:00'
+}
+action('create',async()=>{
+ const r=await api('','POST',{certification:el('cert').value,langue:el('lang').value,niveauVise:el('level').value})
+ show(r.examen)
+ el('prompt').textContent=r.sujet.consigne||r.sujet.titre
+ el('report').textContent=el('mono').value=el('inter').value=''
+})
+for(const [id,statut] of [['start','PASSAGE'],['cancel','ANNULE'],['send','EN_ANALYSE']]){
+ action(id,async()=>{
+  const data={statut}
+  if(id==='send'){data.monologueId=Number(el('mono').value);data.interactionId=Number(el('inter').value)}
+  show((await api('/'+current+'/statut','PATCH',data)).examen)
+ })
+}
+action('refresh',async()=>{
+ const b=await api('/'+current+'/bilan')
+ if(b.statut!=='EN_COURS')el('state').textContent=b.statut
+ el('report').textContent=[b.statut,...b.parties.map(p=>p.type+' · '+(p.score??'…')+' / 100'),b.noteSur25==null?'':'Note indicative : '+b.noteSur25+' / 25 · '+b.niveauAtteint,...b.conseils].join('\n')
+})
+</script>
+</html>

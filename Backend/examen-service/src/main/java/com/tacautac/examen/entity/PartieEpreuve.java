@@ -19,9 +19,11 @@ public class PartieEpreuve {
     @Column(nullable = false)
     private Integer ordre;
 
+    @Column(unique = true)
     private Long enregistrementId;
 
-    private Long analyseId;
+    @Column(unique = true, length = 100)
+    private String analyseId;
 
     private Double score;
 
@@ -66,11 +68,11 @@ public class PartieEpreuve {
         this.enregistrementId = enregistrementId;
     }
 
-    public Long getAnalyseId() {
+    public String getAnalyseId() {
         return analyseId;
     }
 
-    public void setAnalyseId(Long analyseId) {
+    public void setAnalyseId(String analyseId) {
         this.analyseId = analyseId;
     }
 
