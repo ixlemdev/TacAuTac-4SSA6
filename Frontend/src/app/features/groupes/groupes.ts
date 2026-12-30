@@ -2,6 +2,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { messageErreur } from '../../core/message-erreur';
 import {
+  EtablissementResponse,
   GroupeResponse,
   LANGUES,
   Langue,
@@ -9,6 +10,7 @@ import {
   NIVEAUX,
   NOM_LANGUE,
   NiveauCecrl,
+  ProfilResponse,
 } from '../../core/models';
 import { ProfilApiService } from '../../core/profil-api.service';
 import { UtilisateurDevService } from '../../core/utilisateur-dev.service';
@@ -34,6 +36,11 @@ export class Groupes implements OnInit {
   protected readonly autorise = computed(() => this.moi.estAdmin() || this.moi.estFormateur());
   // apprenant : vue "Mes groupes" en lecture seule
   protected readonly mesGroupes = signal<GroupeResponse[] | null>(null);
+
+  // listes pour choisir par nom, sans taper d'identifiant
+  protected readonly formateurs = signal<ProfilResponse[]>([]);
+  protected readonly apprenants = signal<ProfilResponse[]>([]);
+  protected readonly etablissements = signal<EtablissementResponse[]>([]);
 
   // recherche
   protected filtreFormateur = '';
@@ -68,6 +75,9 @@ export class Groupes implements OnInit {
       });
       return;
     }
+    this.api.listerProfils('FORMATEUR').subscribe({ next: (l) => this.formateurs.set(l), error: (e) => this.echec(e) });
+    this.api.listerProfils('APPRENANT').subscribe({ next: (l) => this.apprenants.set(l), error: (e) => this.echec(e) });
+    this.api.listerEtablissements().subscribe({ next: (l) => this.etablissements.set(l), error: (e) => this.echec(e) });
     // un formateur voit directement ses groupes
     if (this.moi.estFormateur()) {
       this.filtreFormateur = this.moi.utilisateur().id;
@@ -112,7 +122,7 @@ export class Groupes implements OnInit {
     this.api.ajouterMembre(g.id, id).subscribe({
       next: (maj) => {
         this.nouveauMembre = '';
-        this.succes.set(`Apprenant ${id} ajouté au groupe.`);
+        this.succes.set('Apprenant ajouté au groupe.');
         this.majGroupe(maj);
         this.enCours.set(false);
       },
@@ -155,6 +165,15 @@ export class Groupes implements OnInit {
         },
         error: (e) => this.echec(e),
       });
+  }
+
+  protected nomFormateur(id: string): string {
+    const f = this.formateurs().find((x) => x.id === id);
+    return f ? `${f.prenom} ${f.nom}` : id;
+  }
+
+  protected nomEtablissement(id: number): string {
+    return this.etablissements().find((x) => x.id === id)?.nom ?? `#${id}`;
   }
 
   // recharge les membres et met à jour le compteur dans la liste

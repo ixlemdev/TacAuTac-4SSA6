@@ -19,8 +19,7 @@
               <span class="badge">{{ g.niveau }}</span>
             </div>
             <p>{{ nomLangue[g.langue] }}</p>
-            <small>Formateur : <code>{{ g.formateurId }}</code></small>
-            <small>Établissement #{{ g.etablissementId }} · {{ g.nombreMembres }} membre(s)</small>
+            <small>{{ g.nombreMembres }} membre(s)</small>
           </div>
         } @empty {
           <p class="vide">Tu n'es encore inscrit·e dans aucun groupe. Ton formateur ou l'administrateur t'ajoutera.</p>
@@ -42,12 +41,18 @@
     <h2>Rechercher</h2>
     <form class="ligne" (ngSubmit)="chercher()">
       <div class="champ">
-        <label for="f">Id du formateur</label>
-        <input id="f" name="formateurId" [(ngModel)]="filtreFormateur" placeholder="ex. formateur-1" />
+        <label for="f">Formateur</label>
+        <select id="f" name="formateurId" [(ngModel)]="filtreFormateur">
+          <option value="">Peu importe</option>
+          @for (p of formateurs(); track p.id) { <option [value]="p.id">{{ p.prenom }} {{ p.nom }}</option> }
+        </select>
       </div>
       <div class="champ">
-        <label for="m">Id d'un apprenant membre</label>
-        <input id="m" name="membreId" [(ngModel)]="filtreMembre" placeholder="ex. apprenant-1" />
+        <label for="m">Apprenant membre</label>
+        <select id="m" name="membreId" [(ngModel)]="filtreMembre">
+          <option value="">Peu importe</option>
+          @for (p of apprenants(); track p.id) { <option [value]="p.id">{{ p.prenom }} {{ p.nom }}</option> }
+        </select>
       </div>
       <div class="champ bouton">
         <button class="btn" type="submit" [disabled]="enCours()">Rechercher</button>
@@ -72,8 +77,8 @@
               <td><strong>{{ g.nom }}</strong></td>
               <td>{{ nomLangue[g.langue] }}</td>
               <td><span class="badge">{{ g.niveau }}</span></td>
-              <td><code>{{ g.formateurId }}</code></td>
-              <td>#{{ g.etablissementId }}</td>
+              <td>{{ nomFormateur(g.formateurId) }}</td>
+              <td>{{ nomEtablissement(g.etablissementId) }}</td>
               <td>{{ g.nombreMembres }}</td>
             </tr>
           } @empty {
@@ -93,8 +98,11 @@
 
       <form class="ligne" (ngSubmit)="ajouterMembre()">
         <div class="champ">
-          <label for="nm">Ajouter un apprenant (id du profil)</label>
-          <input id="nm" name="nouveauMembre" [(ngModel)]="nouveauMembre" placeholder="ex. apprenant-1" />
+          <label for="nm">Ajouter un apprenant</label>
+          <select id="nm" name="nouveauMembre" [(ngModel)]="nouveauMembre">
+          <option value="">Choisir</option>
+          @for (p of apprenants(); track p.id) { <option [value]="p.id">{{ p.prenom }} {{ p.nom }}</option> }
+        </select>
         </div>
         <div class="champ bouton">
           <button class="btn" type="submit" [disabled]="!nouveauMembre.trim() || enCours()">Ajouter</button>
@@ -105,7 +113,6 @@
         <thead>
           <tr>
             <th>Apprenant</th>
-            <th>Id</th>
             <th>Niveau visé</th>
             <th>Niveau actuel</th>
             <th></th>
@@ -115,7 +122,6 @@
           @for (m of membres(); track m.id) {
             <tr>
               <td><strong>{{ m.prenom }} {{ m.nom }}</strong></td>
-              <td><code>{{ m.id }}</code></td>
               <td><span class="badge">{{ m.niveauCible }}</span></td>
               <td>{{ m.niveauActuel ?? '—' }}</td>
               <td class="droite">
@@ -123,7 +129,7 @@
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="5" class="vide">Pas encore de membre dans ce groupe.</td></tr>
+            <tr><td colspan="4" class="vide">Pas encore de membre dans ce groupe.</td></tr>
           }
         </tbody>
       </table>
@@ -140,8 +146,11 @@
             <input id="gn" formControlName="nom" placeholder="ex. 4SSA6 - Anglais B2" maxlength="80" />
           </div>
           <div class="champ">
-            <label for="gf">Id du formateur</label>
-            <input id="gf" formControlName="formateurId" placeholder="ex. formateur-1" />
+            <label for="gf">Formateur</label>
+            <select id="gf" formControlName="formateurId">
+          <option value="">Choisir</option>
+          @for (p of formateurs(); track p.id) { <option [value]="p.id">{{ p.prenom }} {{ p.nom }}</option> }
+        </select>
           </div>
           <div class="champ">
             <label for="gl">Langue</label>
@@ -160,8 +169,10 @@
             </select>
           </div>
           <div class="champ">
-            <label for="ge">Id de l'établissement</label>
-            <input id="ge" type="number" formControlName="etablissementId" placeholder="ex. 1" />
+            <label for="ge">Établissement</label>
+            <select id="ge" formControlName="etablissementId">
+              @for (e of etablissements(); track e.id) { <option [value]="e.id">{{ e.nom }} ({{ e.ville }})</option> }
+            </select>
           </div>
         </div>
         <button class="btn" type="submit" [disabled]="formGroupe.invalid || enCours()">Créer le groupe</button>

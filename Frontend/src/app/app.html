@@ -4,23 +4,26 @@
       <span class="logo">T</span>
       <div>
         <strong>Tac au Tac</strong>
-        <small>Profil &amp; groupes</small>
+        <small>S'entraîner à l'oral</small>
       </div>
     </div>
 
     <nav>
-      <a routerLink="/profil" routerLinkActive="actif">
-        <span class="icone">👤</span> Mon profil
-      </a>
-      <a routerLink="/groupes" routerLinkActive="actif">
-        <span class="icone">👥</span> Groupes
-      </a>
-      <a routerLink="/etablissements" routerLinkActive="actif">
-        <span class="icone">🏫</span> Établissements
+      @for (m of menu(); track m.lien) {
+        <a [routerLink]="m.lien" routerLinkActive="actif"><span class="icone">{{ m.icone }}</span> {{ m.nom }}</a>
+      }
+      <a routerLink="/notifications" routerLinkActive="actif">
+        <span class="icone">🔔</span> Notifications
+        @if (direct.nonLues()) { <span class="badge">{{ direct.nonLues() }}</span> }
       </a>
     </nav>
 
-    <p class="pied">MS1 · profil-service</p>
+    @if (!modeDev) {
+      <div class="pied">
+        <p>{{ utilisateurs.utilisateur().prenom }} {{ utilisateurs.utilisateur().nom }}<br />{{ utilisateurs.utilisateur().roles.join(', ') }}</p>
+        <button class="btn petit secondaire" type="button" (click)="session.deconnecter()">Se déconnecter</button>
+      </div>
+    }
   </aside>
 
   <div class="contenu">
@@ -28,6 +31,12 @@
       <app-utilisateur-dev-bar />
     }
     <main>
+      @if (direct.derniere(); as n) {
+        <div class="alerte info">🔔 <strong>{{ n.titre }}</strong> {{ n.message }}
+          @if (n.lien) { <a [routerLink]="n.lien" (click)="direct.derniere.set(null)">Voir</a> }
+          <button class="btn petit secondaire" type="button" (click)="direct.derniere.set(null)">Fermer</button>
+        </div>
+      }
       <router-outlet />
     </main>
   </div>

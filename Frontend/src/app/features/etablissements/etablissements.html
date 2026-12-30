@@ -23,21 +23,10 @@
             <strong>{{ e.nom }}</strong>
             <small>#{{ e.id }}{{ e.ville ? ' · ' + e.ville : '' }}</small>
           </button>
-          <button class="btn petit secondaire" type="button" (click)="oublier(e.id)" title="Retirer de la liste">✕</button>
         </div>
       } @empty {
-        <p class="vide">Aucun établissement dans la liste. Crée-en un, ou cherche-le par son id.</p>
+        <p class="vide">Aucun établissement dans la liste. L'administrateur peut en créer un.</p>
       }
-
-      <form class="ligne recherche" (ngSubmit)="voirGroupes(idRecherche)">
-        <div class="champ">
-          <label for="rid">Ouvrir un établissement par id</label>
-          <input id="rid" name="idRecherche" type="number" [(ngModel)]="idRecherche" placeholder="ex. 1" />
-        </div>
-        <div class="champ bouton">
-          <button class="btn secondaire" type="submit" [disabled]="idRecherche == null || enCours()">Ouvrir</button>
-        </div>
-      </form>
     </div>
 
     @if (moi.estAdmin()) {
