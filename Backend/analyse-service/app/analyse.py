@@ -56,7 +56,7 @@ async def analyser(demande: dict) -> dict:
         consigne = await clients.lire_consigne(demande["sujetId"])
         proche = await asyncio.to_thread(ressemblance, consigne, texte)
         scores["coherence"] = notation.score_coherence(proche, texte, langue)
-    except (httpx.HTTPError, IndexError) as erreur:
+    except httpx.HTTPError as erreur:
         print("contenu-service indisponible, coherence non evaluee :", repr(erreur))
 
     scores = notation.finaliser(scores, niveau)

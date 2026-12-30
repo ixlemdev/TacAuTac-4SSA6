@@ -14,6 +14,11 @@ x-environnement: &environnement
   KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/tacautac/protocol/openid-connect/certs
   KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/tacautac/protocol/openid-connect/token
   JAVA_TOOL_OPTIONS: -Xmx192m -XX:+UseSerialGC
+  # par defaut, un service arrete ou redemarre met plus d'une minute a etre remarque ; ici, quelques secondes
+  EUREKA_CLIENT_REGISTRYFETCHINTERVALSECONDS: 5
+  EUREKA_INSTANCE_LEASERENEWALINTERVALINSECONDS: 5
+  EUREKA_INSTANCE_LEASEEXPIRATIONDURATIONINSECONDS: 15
+  SPRING_CLOUD_LOADBALANCER_CACHE_TTL: 5s
 
 # un conteneur est "healthy" quand son port repond : ceux qui dependent de lui attendent ce signal pour demarrer
 x-verification: &verification
@@ -115,6 +120,9 @@ services:
       - "127.0.0.1:8761:8761"
     environment:
       JAVA_TOOL_OPTIONS: -Xmx160m -XX:+UseSerialGC
+      EUREKA_SERVER_RESPONSECACHEUPDATEINTERVALMS: 3000
+      EUREKA_SERVER_EVICTIONINTERVALTIMERINMS: 5000
+      EUREKA_SERVER_ENABLESELFPRESERVATION: "false"
     healthcheck:
       <<: *verification
       test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/8761"]
@@ -281,7 +289,6 @@ services:
       KEYCLOAK_CLIENT_SECRET: analyse-secret-dev
       MONGODB_URI: mongodb://mongodb:27017/tacautac_analyse
       LANGUAGETOOL_URL: http://languagetool:8010
-      INSTANCE_HOST: analyse-service
     healthcheck:
       <<: *verification
       # /health repond 503 tant que les modeles d'IA ne sont pas charges

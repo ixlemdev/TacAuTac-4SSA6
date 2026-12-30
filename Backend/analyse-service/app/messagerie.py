@@ -98,8 +98,7 @@ async def audio_recu(demande: dict):
             if erreur.response.status_code == 404:
                 raison = "enregistrement introuvable"
                 break
-        except (HTTPError, IndexError):
-            # IndexError : aucune instance de MS3 dans Eureka
+        except HTTPError:
             raison = "seance-service est indisponible"
         else:
             await terminer(document["_id"], resultat)

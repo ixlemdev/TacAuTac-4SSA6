@@ -30,7 +30,7 @@ class Utilisateur:
             raise HTTPException(403, "Cette analyse appartient a un autre apprenant")
         try:
             autorise = await clients.est_formateur_de(self.id, apprenant_id, self.jeton)
-        except (httpx.HTTPError, IndexError):
+        except httpx.HTTPError:
             raise HTTPException(503, "profil-service est indisponible : impossible de verifier le groupe")
         if not autorise:
             raise HTTPException(403, "Cet apprenant n'est dans aucun de vos groupes")

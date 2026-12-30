@@ -18,7 +18,9 @@ def test_vocabulaire_riche_mieux_note_que_pauvre():
 
 def test_hors_sujet_mal_note():
     assert score_coherence(0.72, RICHE, "FR") > 80
-    assert score_coherence(0.0, RICHE, "FR") < 35
+    # un sujet voisin (teletravail au lieu des reseaux sociaux) ressemble un peu : 0.38
+    assert score_coherence(0.38, RICHE, "FR") < 50
+    assert score_coherence(0.0, RICHE, "FR") == 0
 
 
 def test_chaque_erreur_de_grammaire_coute_des_points():

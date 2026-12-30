@@ -61,7 +61,9 @@ def score_coherence(ressemblance: float, texte: str, langue: str) -> float:
     """Le sujet est-il traite (ressemblance de sens avec la consigne) et les idees sont-elles reliees ?"""
     phrase = " " + re.sub(r"[^\w']+", " ", texte.lower().replace("’", "'")) + " "
     liens = sum(1 for connecteur in CONNECTEURS[langue] if f" {connecteur} " in phrase)
-    return (0.7 * echelle(ressemblance, 0.05, 0.6) + 0.3 * echelle(liens, 0, 3)) * longueur(decouper(texte))
+    # relier ses idees ne rapporte rien si elles sont hors sujet : on multiplie au lieu d'additionner
+    sujet = echelle(ressemblance, 0.25, 0.6)
+    return sujet * (0.7 + 0.1 * min(liens, 3)) * longueur(decouper(texte))
 
 
 def longueur(mots: list[str]) -> float:

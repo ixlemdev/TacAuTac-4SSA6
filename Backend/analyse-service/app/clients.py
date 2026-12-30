@@ -21,8 +21,11 @@ async def adresse(service: str) -> str:
         # sans Eureka : PROFIL_SERVICE_URL, CONTENU_SERVICE_URL, SEANCE_SERVICE_URL
         return os.environ[service.upper().replace("-", "_") + "_URL"]
     reponse = await http.get(f"{EUREKA_URL}/apps/{service.upper()}", headers={"Accept": "application/json"})
-    reponse.raise_for_status()
-    instances = [i for i in reponse.json()["application"]["instance"] if i["status"] == "UP"]
+    # 404 d'Eureka : ce service n'est pas inscrit, donc il est arrete
+    inscrites = [] if reponse.status_code == 404 else reponse.raise_for_status().json()["application"]["instance"]
+    instances = [i for i in inscrites if i["status"] == "UP"]
+    if not instances:
+        raise httpx.ConnectError(f"{service} est absent d'Eureka")
     instance = random.choice(instances)
     return f"http://{instance['ipAddr']}:{instance['port']['$']}"
 
