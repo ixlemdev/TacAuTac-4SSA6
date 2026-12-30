@@ -11,7 +11,7 @@ from app.securite import Utilisateur, utilisateur
 
 def erreurs(*codes: int) -> dict:
     textes = {400: "Demande invalide", 401: "Jeton absent ou invalide", 403: "Acces refuse",
-              404: "Analyse introuvable", 409: "Impossible dans cet etat", 503: "Service indisponible"}
+              404: "Analyse introuvable", 409: "Impossible dans cet état", 503: "Service indisponible"}
     return {code: {"description": textes[code], "model": Probleme} for code in codes}
 
 
@@ -53,7 +53,7 @@ async def valider(analyse_id: str, demande: DemandeValidation, moi: Utilisateur 
     document = await obtenir(analyse_id)
     await moi.verifier_formateur(document["apprenantId"])
     if document["statut"] != "TERMINEE":
-        raise HTTPException(409, "Seule une analyse terminee peut etre validee")
+        raise HTTPException(409, "Seule une analyse terminée peut être validée")
     # les scores de l'IA restent dans "scores" : on voit ce que le formateur a change
     ajustes = {critere: document["scores"][critere] if getattr(demande, critere) is None else getattr(demande, critere)
                for critere in CRITERES}

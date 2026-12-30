@@ -42,7 +42,7 @@ def ecouter_audio(contenu: bytes, langue: str) -> dict:
     segments = list(segments)
     mots = regrouper([mot for segment in segments for mot in segment.words or []])
     if len(mots) < 5:
-        raise AnalyseImpossible("aucune parole reconnue, ou reponse trop courte")
+        raise AnalyseImpossible("aucune parole reconnue, ou réponse trop courte")
     return {
         "transcription": " ".join(segment.text.strip() for segment in segments),
         "mots": mots,
@@ -54,7 +54,7 @@ def ecouter_audio(contenu: bytes, langue: str) -> dict:
 def verifier_langue(signal: np.ndarray, attendue: str):
     parlee, probabilite, _ = _whisper.detect_language(signal)
     if parlee != attendue.lower() and probabilite > 0.8:
-        raise AnalyseImpossible(f"la langue parlee ({parlee.upper()}) n'est pas celle du sujet ({attendue})")
+        raise AnalyseImpossible(f"la langue parlée ({parlee.upper()}) n'est pas celle du sujet ({attendue})")
 
 
 def regrouper(mots) -> list[dict]:
