@@ -7,9 +7,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.tacautac.profil.dto.*;
+import tn.esprit.tacautac.profil.entity.RoleMetier;
 import tn.esprit.tacautac.profil.service.IProfilService;
 
 import java.net.URI;
+import java.util.List;
 
 @Tag(name = "Profils")
 @RestController
@@ -30,6 +32,12 @@ public class ProfilController {
     @GetMapping("/me")
     public ProfilResponse moi() {
         return profilService.moi();
+    }
+
+    @Operation(summary = "Lister les profils, tous ou par rôle (FORMATEUR, ADMIN)")
+    @GetMapping
+    public List<ProfilResponse> lister(@RequestParam(required = false) RoleMetier role) {
+        return profilService.lister(role);
     }
 
     @Operation(summary = "Consulter un profil")

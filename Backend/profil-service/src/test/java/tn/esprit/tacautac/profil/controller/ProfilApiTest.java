@@ -117,6 +117,13 @@ class ProfilApiTest {
         mvc.perform(en(get("/api/etablissements/1/groupes"), "f1", "FORMATEUR"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
 
+        // listes pour choisir un formateur, un apprenant ou un établissement
+        mvc.perform(en(get("/api/etablissements"), "adm", "ADMIN"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].nom").value("ESPRIT"));
+        mvc.perform(en(get("/api/profils?role=FORMATEUR"), "adm", "ADMIN"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
+        mvc.perform(en(get("/api/profils"), "a1", "APPRENANT")).andExpect(status().isForbidden());
+
         // un autre formateur ne gère pas ce groupe
         mvc.perform(en(post("/api/groupes/1/membres"), "f2", "FORMATEUR").content("{\"profilId\":\"a1\"}"))
                 .andExpect(status().isForbidden());

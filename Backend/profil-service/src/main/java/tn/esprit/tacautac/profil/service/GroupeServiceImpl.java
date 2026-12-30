@@ -39,6 +39,14 @@ public class GroupeServiceImpl implements IGroupeService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<EtablissementResponse> listerEtablissements() {
+        UtilisateurCourant u = utilisateurs.courant();
+        exiger(u.estAdmin() || u.estFormateur());
+        return etablissementRepository.findAll().stream().map(ProfilMapper::toResponse).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<GroupeResponse> groupesEtablissement(Long etablissementId) {
         UtilisateurCourant u = utilisateurs.courant();
         exiger(u.estAdmin() || u.estFormateur());

@@ -8,6 +8,8 @@ public interface IGroupeService {
 
     EtablissementResponse creerEtablissement(EtablissementRequest requete);
 
+    List<EtablissementResponse> listerEtablissements();
+
     List<GroupeResponse> groupesEtablissement(Long etablissementId);
 
     GroupeResponse creerGroupe(GroupeRequest requete);

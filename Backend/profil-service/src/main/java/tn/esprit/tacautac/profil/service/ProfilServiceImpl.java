@@ -16,6 +16,7 @@ import tn.esprit.tacautac.profil.securite.UtilisateurCourant;
 import tn.esprit.tacautac.profil.securite.UtilisateurCourantProvider;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Slf4j
 @Service
@@ -50,6 +51,18 @@ public class ProfilServiceImpl implements IProfilService {
     @Transactional(readOnly = true)
     public ProfilResponse moi() {
         return ProfilMapper.toResponse(trouver(utilisateurs.courant().id()));
+    }
+
+    /** Pour choisir un formateur ou un apprenant dans une liste, au lieu de taper son id. */
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProfilResponse> lister(RoleMetier role) {
+        UtilisateurCourant u = utilisateurs.courant();
+        if (!u.estFormateur() && !u.estAdmin()) {
+            throw new AccesRefuseException("Accès refusé à la liste des profils");
+        }
+        List<Profil> profils = role == null ? profilRepository.findAll() : profilRepository.findByRole(role);
+        return profils.stream().map(ProfilMapper::toResponse).toList();
     }
 
     @Override

@@ -28,6 +28,12 @@ public class EtablissementController {
         return groupeService.creerEtablissement(requete);
     }
 
+    @Operation(summary = "Lister les établissements (FORMATEUR, ADMIN)")
+    @GetMapping
+    public List<EtablissementResponse> lister() {
+        return groupeService.listerEtablissements();
+    }
+
     @Operation(summary = "Groupes d'un établissement")
     @GetMapping("/{id}/groupes")
     public List<GroupeResponse> groupes(@PathVariable Long id) {
