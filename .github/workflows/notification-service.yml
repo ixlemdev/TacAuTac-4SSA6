@@ -1,15 +1,18 @@
-# CI de MS6 : à chaque push, GitHub lance les tests, puis construit et démarre les conteneurs Docker.
+# CI de MS6 : à chaque push, GitHub lance les tests, puis construit et démarre toute l'application avec Docker.
 name: CI notification-service
 
 on:
   push:
     branches: [main, notification-projet]
     paths:
-      - "Backend/notification-service/**"
-      - "Backend/api-gateway/**"
-      - "Backend/eureka-server/**"
+      - "Backend/**"
       - ".github/workflows/notification-service.yml"
   workflow_dispatch:
+
+# un nouveau push remplace l'exécution précédente
+concurrency:
+  group: ci-notification-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -39,12 +42,11 @@ jobs:
 
   docker:
     name: Docker Compose
-    needs: tests
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     defaults:
       run:
-        working-directory: Backend/notification-service
+        working-directory: Backend
     steps:
       - uses: actions/checkout@v4
       - name: Construire les images et démarrer les conteneurs
@@ -61,6 +63,18 @@ jobs:
           attendre http://localhost:8180/realms/tacautac
           attendre http://localhost:8086/actuator/health
           attendre http://localhost:8080/docs/notification
+      - name: Vérifier que tous les services sont dans Eureka
+        run: |
+          for i in $(seq 1 60); do
+            apps=$(curl -sf -H 'Accept: application/json' http://localhost:8761/eureka/apps | jq -r '.applications.application[].name' | sort | tr '\n' ' ')
+            manque=""
+            for s in ANALYSE-SERVICE API-GATEWAY CONTENU-SERVICE EXAMEN-SERVICE NOTIFICATION-SERVICE PROFIL-SERVICE PROGRESSION-SERVICE SEANCE-SERVICE; do
+              case " $apps " in *" $s "*) ;; *) manque="$manque $s" ;; esac
+            done
+            if [ -z "$manque" ]; then echo "dans Eureka : $apps"; exit 0; fi
+            sleep 3
+          done
+          echo "absents d'Eureka :$manque"; exit 1
       - name: Vérifier la sécurité et Kafka par la Gateway
         run: |
           api=http://localhost:8080/api/notifications
@@ -69,10 +83,11 @@ jobs:
           # compte de test du realm de développement
           jeton=$(curl -sf -d grant_type=password -d client_id=tacautac-front -d username=apprenant1 -d password=apprenant1 \
             http://localhost:8180/realms/tacautac/protocol/openid-connect/token | jq -r .access_token)
-          echo '{"analyseId":"ci-1","enregistrementId":1,"apprenantId":"a1b2c3d4-0001-4000-8000-000000000001","contexte":"ENTRAINEMENT","scoreGlobal":78.5}' \
-            | docker compose exec -T kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server localhost:9092 --topic analyse.terminee
-          for i in $(seq 1 30); do
-            if curl -sf -H "Authorization: Bearer $jeton" $api | tee reponse.json | grep -q ci-1; then
+          # chaîne complète : audio.recu -> MS-IA -> analyse.terminee -> MS6
+          echo '{"enregistrementId":1,"apprenantId":"a1b2c3d4-0001-4000-8000-000000000001","langue":"FR","niveau":"B2","contexte":"ENTRAINEMENT","examenId":null}' \
+            | docker compose exec -T kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server localhost:9092 --topic audio.recu
+          for i in $(seq 1 40); do
+            if curl -sf -H "Authorization: Bearer $jeton" $api | tee reponse.json | grep -q FEEDBACK_PRET; then
               echo "notification reçue :"; cat reponse.json; exit 0
             fi
             sleep 2
@@ -83,4 +98,4 @@ jobs:
         run: docker compose ps -a
       - name: Journaux en cas d'échec
         if: failure()
-        run: docker compose logs --no-color --tail 150
+        run: docker compose logs --no-color --tail 120
