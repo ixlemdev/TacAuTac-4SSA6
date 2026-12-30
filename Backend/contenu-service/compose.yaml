@@ -1,0 +1,124 @@
+# MS2 et tout ce qu'il lui faut : Eureka, Gateway, Keycloak, Kafka, Prometheus et Grafana.
+# Depuis Backend/contenu-service :   docker compose up -d --build      (environ 3 Go de mémoire)
+# Seulement MS2, sans jeton ni Eureka :   docker compose -f compose.dev.yaml up -d --build
+# Gateway : http://localhost:8080 (GATEWAY_PORT pour changer)   Swagger : http://localhost:8080/swagger-ui.html
+# Eureka : http://localhost:8761   Keycloak : http://localhost:8180   Grafana : http://localhost:3000
+# Arrêter : docker compose down     (ajouter -v pour effacer aussi la base)
+name: tacautac-ms2
+
+services:
+  kafka:
+    image: apache/kafka:3.9.1
+    mem_limit: 512m
+    environment:
+      KAFKA_HEAP_OPTS: -Xmx256m
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    # prêt quand le port répond : les services qui en dépendent attendent ce signal
+    healthcheck:
+      test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/9092"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4
+    command: start-dev --import-realm
+    mem_limit: 768m
+    ports:
+      - "127.0.0.1:8180:8080"
+    environment:
+      JAVA_OPTS_KC_HEAP: -Xms128m -Xmx384m
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      # les jetons portent toujours cet émetteur, même demandés par un conteneur
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
+    healthcheck:
+      test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/8080"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+
+  eureka-server:
+    build:
+      context: ../eureka-server
+      dockerfile: ../contenu-service/Dockerfile
+    mem_limit: 400m
+    ports:
+      - "127.0.0.1:8761:8761"
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx160m
+    healthcheck:
+      test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/8761"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+
+  api-gateway:
+    build:
+      context: ../api-gateway
+      dockerfile: ../contenu-service/Dockerfile
+    mem_limit: 450m
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-8080}:8080"
+    depends_on:
+      eureka-server: { condition: service_healthy }
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka
+      JAVA_TOOL_OPTIONS: -Xmx192m
+
+  # aucun port publié : on y accède seulement par la Gateway
+  contenu-service:
+    build: .
+    mem_limit: 512m
+    restart: on-failure
+    depends_on:
+      eureka-server: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka
+      KAFKA_BOOTSTRAP: kafka:9092
+      # l'émetteur reste localhost:8180, mais les clés sont lues dans le réseau Docker
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/tacautac/protocol/openid-connect/certs
+      H2_DIR: /data
+      JAVA_TOOL_OPTIONS: -Xmx256m
+    volumes:
+      - donnees-contenu:/data
+    healthcheck:
+      test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/8082"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    mem_limit: 200m
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./supervision/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  # tableau de bord lisible sans compte
+  grafana:
+    image: grafana/grafana:12.1.1
+    mem_limit: 300m
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/provisioning/dashboards/contenu-service.json
+    volumes:
+      - ./supervision/grafana:/etc/grafana/provisioning:ro
+
+volumes:
+  donnees-contenu:

@@ -1,0 +1,8 @@
+target/
+data/
+.idea/
+.run/
+*.iml
+supervision/
+keycloak/
+compose*.yaml
