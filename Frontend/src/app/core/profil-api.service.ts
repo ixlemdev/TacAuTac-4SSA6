@@ -11,6 +11,7 @@ import {
   ProfilCreationRequest,
   ProfilModificationRequest,
   ProfilResponse,
+  RoleMetier,
 } from './models';
 
 // Un seul service pour tous les endpoints de MS1 (profil-service).
@@ -20,6 +21,10 @@ export class ProfilApiService {
   private readonly api = environment.apiUrl + '/api';
 
   // ---- Profils ----
+  listerProfils(role: RoleMetier): Observable<ProfilResponse[]> {
+    return this.http.get<ProfilResponse[]>(`${this.api}/profils`, { params: { role } });
+  }
+
   moi(): Observable<ProfilResponse> {
     return this.http.get<ProfilResponse>(`${this.api}/profils/me`);
   }
@@ -42,6 +47,10 @@ export class ProfilApiService {
   }
 
   // ---- Établissements ----
+  listerEtablissements(): Observable<EtablissementResponse[]> {
+    return this.http.get<EtablissementResponse[]>(`${this.api}/etablissements`);
+  }
+
   creerEtablissement(requete: EtablissementRequest): Observable<EtablissementResponse> {
     return this.http.post<EtablissementResponse>(`${this.api}/etablissements`, requete);
   }

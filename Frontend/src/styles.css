@@ -56,7 +56,8 @@ h2 {
   color: var(--gris);
 }
 input,
-select {
+select,
+textarea {
   font: inherit;
   padding: 9px 12px;
   border: 1px solid var(--bord);
@@ -172,4 +173,32 @@ tr.choisi {
 .ligne .champ {
   flex: 1;
   min-width: 150px;
+}
+
+/* pages des autres services */
+.espace {
+  margin-top: 16px;
+}
+.barre {
+  display: grid;
+  grid-template-columns: 120px 1fr 80px;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.barre progress {
+  width: 100%;
+  accent-color: var(--primaire);
+}
+.doute {
+  color: var(--danger);
+  font-weight: 600;
+}
+a.btn,
+label.btn {
+  text-decoration: none;
+  display: inline-block;
+}
+td .btn + .btn {
+  margin-left: 6px;
 }
