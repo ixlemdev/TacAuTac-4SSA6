@@ -25,7 +25,9 @@ public class SecurityConfig {
 
     private static final String[] PUBLIC = {
             "/swagger-ui.html", "/swagger-ui/**", "/webjars/**", "/v3/api-docs/**", "/docs/**",
-            "/actuator/health", "/actuator/info"
+            "/actuator/health", "/actuator/info",
+            // QR code d'une attestation : verifie sans compte (MS4)
+            "/api/attestations/verifications/*"
     };
 
     @Bean

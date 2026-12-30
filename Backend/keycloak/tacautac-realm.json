@@ -33,7 +33,8 @@
         "http://localhost:4200"
       ],
       "attributes": {
-        "pkce.code.challenge.method": "S256"
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*"
       }
     },
     {
@@ -59,6 +60,24 @@
       "name": "MS6 notification-service",
       "publicClient": false,
       "secret": "notification-secret-dev",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
+    },
+    {
+      "clientId": "progression-service",
+      "name": "MS5 progression-service",
+      "publicClient": false,
+      "secret": "progression-secret",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
+    },
+    {
+      "clientId": "analyse-service",
+      "name": "MS-IA analyse-service",
+      "publicClient": false,
+      "secret": "analyse-secret-dev",
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true
@@ -169,6 +188,22 @@
       "username": "service-account-seance-service",
       "enabled": true,
       "serviceAccountClientId": "seance-service",
+      "realmRoles": [
+        "SERVICE"
+      ]
+    },
+    {
+      "username": "service-account-progression-service",
+      "enabled": true,
+      "serviceAccountClientId": "progression-service",
+      "realmRoles": [
+        "SERVICE"
+      ]
+    },
+    {
+      "username": "service-account-analyse-service",
+      "enabled": true,
+      "serviceAccountClientId": "analyse-service",
       "realmRoles": [
         "SERVICE"
       ]
