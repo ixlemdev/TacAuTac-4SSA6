@@ -72,6 +72,8 @@ public class Enregistrement {
     }
 
     public Long getId() { return id; }
+    @JsonIgnore
+    public SeanceEntrainement getSeance() { return seance; }
     public Long getSeanceId() { return seance.getId(); }
     public String getCheminFichier() { return cheminFichier; }
     public FormatAudio getFormat() { return format; }

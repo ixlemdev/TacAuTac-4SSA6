@@ -62,6 +62,12 @@ public class SeanceEntrainement {
         this.dateDebut = dateDebut;
     }
 
+    /** La seance est le passage d'un examen de MS4 : le contexte et examenId suivront l'audio jusqu'a MS-IA. */
+    public void rattacherExamen(Long examenId) {
+        this.contexte = ContexteSeance.EXAMEN;
+        this.examenId = examenId;
+    }
+
     public void terminer() {
         this.statut = StatutSeance.TERMINEE;
         this.dateFin = LocalDateTime.now();

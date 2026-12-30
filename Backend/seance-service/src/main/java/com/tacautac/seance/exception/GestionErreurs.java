@@ -6,6 +6,7 @@ import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -20,6 +21,12 @@ public class GestionErreurs {
     @ExceptionHandler(RessourceIntrouvableException.class)
     public ProblemDetail introuvable(RessourceIntrouvableException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    /** @PreAuthorize a refuse l'appel : l'utilisateur est connu, mais il n'a pas le bon role. */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ProblemDetail roleInsuffisant(AccessDeniedException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, "Votre rôle ne permet pas cette action");
     }
 
     @ExceptionHandler(DecodeException.class)
