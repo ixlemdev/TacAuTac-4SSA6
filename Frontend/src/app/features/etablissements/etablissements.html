@@ -1,0 +1,94 @@
+<h1>Établissements</h1>
+<p class="sous-titre">Les écoles et centres de formation, et les groupes rattachés à chacun.</p>
+
+@if (erreur()) {
+  <div class="alerte erreur">{{ erreur() }}</div>
+}
+@if (succes()) {
+  <div class="alerte succes">{{ succes() }}</div>
+}
+
+@if (!autorise()) {
+  <div class="alerte info">
+    Cette page est réservée aux formateurs et aux administrateurs. En mode dev, choisis FORMATEUR ou ADMIN dans la barre jaune en haut.
+  </div>
+} @else {
+  <div class="grille-2">
+    <div class="carte">
+      <h2>Liste</h2>
+      @for (e of connus(); track e.id) {
+        <div class="etab" [class.choisi]="choisi() === e.id">
+          <div class="pastille">🏫</div>
+          <button class="infos" type="button" (click)="voirGroupes(e.id)">
+            <strong>{{ e.nom }}</strong>
+            <small>#{{ e.id }}{{ e.ville ? ' · ' + e.ville : '' }}</small>
+          </button>
+          <button class="btn petit secondaire" type="button" (click)="oublier(e.id)" title="Retirer de la liste">✕</button>
+        </div>
+      } @empty {
+        <p class="vide">Aucun établissement dans la liste. Crée-en un, ou cherche-le par son id.</p>
+      }
+
+      <form class="ligne recherche" (ngSubmit)="voirGroupes(idRecherche)">
+        <div class="champ">
+          <label for="rid">Ouvrir un établissement par id</label>
+          <input id="rid" name="idRecherche" type="number" [(ngModel)]="idRecherche" placeholder="ex. 1" />
+        </div>
+        <div class="champ bouton">
+          <button class="btn secondaire" type="submit" [disabled]="idRecherche == null || enCours()">Ouvrir</button>
+        </div>
+      </form>
+    </div>
+
+    @if (moi.estAdmin()) {
+      <div class="carte">
+        <h2>Nouvel établissement <span class="badge gris">ADMIN</span></h2>
+        <form [formGroup]="form" (ngSubmit)="creer()">
+          <div class="champ">
+            <label for="en">Nom</label>
+            <input id="en" formControlName="nom" placeholder="ex. ESPRIT" maxlength="120" />
+          </div>
+          <div class="champ">
+            <label for="ev">Ville</label>
+            <input id="ev" formControlName="ville" placeholder="ex. Tunis" maxlength="80" />
+          </div>
+          <button class="btn" type="submit" [disabled]="form.invalid || enCours()">Créer</button>
+        </form>
+      </div>
+    }
+  </div>
+
+  @if (choisi() != null) {
+    <div class="carte">
+      <h2>Groupes de l'établissement #{{ choisi() }}</h2>
+      @if (groupes(); as liste) {
+        <table>
+          <thead>
+            <tr>
+              <th>Nom</th>
+              <th>Langue</th>
+              <th>Niveau</th>
+              <th>Formateur</th>
+              <th>Membres</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (g of liste; track g.id) {
+              <tr>
+                <td><strong>{{ g.nom }}</strong></td>
+                <td>{{ nomLangue[g.langue] }}</td>
+                <td><span class="badge">{{ g.niveau }}</span></td>
+                <td>{{ g.formateurId }}</td>
+                <td>{{ g.nombreMembres }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5" class="vide">Aucun groupe dans cet établissement.</td></tr>
+            }
+          </tbody>
+        </table>
+      } @else if (enCours()) {
+        <p class="vide">Chargement…</p>
+      }
+    </div>
+  }
+}

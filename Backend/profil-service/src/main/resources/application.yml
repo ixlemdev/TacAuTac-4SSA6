@@ -1,0 +1,78 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: profil-service
+  config:
+    # Le service démarre même si le Config Server est arrêté
+    import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/tacautac_profil?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate.format_sql: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # émetteur attendu dans le champ "iss" du JWT (realm tacautac)
+          issuer-uri: ${KEYCLOAK_ISSUER:http://localhost:8180/realms/tacautac}
+          # clés publiques de Keycloak (sous Docker : http://keycloak:8180/...)
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/tacautac/protocol/openid-connect/certs}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    consumer:
+      group-id: profil-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # ErrorHandlingDeserializer : un message illisible part en DLT au lieu de bloquer le consommateur
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.value.default.type: tn.esprit.tacautac.profil.dto.NiveauEstimeEvent
+        spring.json.use.type.headers: false
+        spring.json.trusted.packages: "*"
+    producer:
+      # utilisé seulement pour envoyer les messages en échec vers niveau.estime.maj.DLT
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+tacautac:
+  kafka:
+    topics:
+      niveau-estime-maj: niveau.estime.maj
+
+eureka:
+  client:
+    # EUREKA_ENABLED=false pour lancer le service seul, sans Eureka
+    enabled: ${EUREKA_ENABLED:true}
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  info:
+    env:
+      # publie les propriétés info.* dans /actuator/info
+      enabled: true
+
+info:
+  app:
+    name: profil-service
+    version: 1.0.0
+    description: "MS1 : profils, consentement vocal, groupes et établissements"
+    team: Tac au Tac
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html

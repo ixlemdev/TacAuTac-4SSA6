@@ -1,0 +1,34 @@
+<div class="coquille">
+  <aside class="menu">
+    <div class="marque">
+      <span class="logo">T</span>
+      <div>
+        <strong>Tac au Tac</strong>
+        <small>Profil &amp; groupes</small>
+      </div>
+    </div>
+
+    <nav>
+      <a routerLink="/profil" routerLinkActive="actif">
+        <span class="icone">👤</span> Mon profil
+      </a>
+      <a routerLink="/groupes" routerLinkActive="actif">
+        <span class="icone">👥</span> Groupes
+      </a>
+      <a routerLink="/etablissements" routerLinkActive="actif">
+        <span class="icone">🏫</span> Établissements
+      </a>
+    </nav>
+
+    <p class="pied">MS1 · profil-service</p>
+  </aside>
+
+  <div class="contenu">
+    @if (modeDev) {
+      <app-utilisateur-dev-bar />
+    }
+    <main>
+      <router-outlet />
+    </main>
+  </div>
+</div>

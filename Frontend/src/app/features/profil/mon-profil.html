@@ -1,0 +1,130 @@
+<h1>Mon profil</h1>
+<p class="sous-titre">Ta langue cible, ton niveau visé et ton consentement pour l'enregistrement vocal.</p>
+
+@if (erreur()) {
+  <div class="alerte erreur">{{ erreur() }}</div>
+}
+@if (succes()) {
+  <div class="alerte succes">{{ succes() }}</div>
+}
+
+@if (chargement()) {
+  <div class="carte vide">Chargement du profil…</div>
+} @else if (pasDeProfil()) {
+  <!-- Première connexion : POST /api/profils -->
+  <div class="carte bienvenue">
+    <h2>Bienvenue ! Crée ton profil d'apprentissage</h2>
+    <p class="sous-titre">Ton nom, ton e-mail et ton rôle viennent de ton compte. Choisis seulement ce que tu veux apprendre.</p>
+    <form [formGroup]="form" (ngSubmit)="creer()">
+      <ng-container *ngTemplateOutlet="champs" />
+      <button class="btn" type="submit" [disabled]="form.invalid || enCours()">Créer mon profil</button>
+    </form>
+  </div>
+} @else if (profil(); as p) {
+  <div class="carte entete">
+    <div class="avatar">{{ initiales(p) }}</div>
+    <div class="identite">
+      <h2>{{ p.prenom }} {{ p.nom }}</h2>
+      <p>{{ p.email }}</p>
+    </div>
+    <span class="badge">{{ p.role }}</span>
+  </div>
+
+  <div class="stats">
+    <div class="carte stat">
+      <span>Langue cible</span>
+      <strong>{{ nomLangue[p.langueCible] }}</strong>
+    </div>
+    <div class="carte stat">
+      <span>Niveau visé</span>
+      <strong>{{ p.niveauCible }}</strong>
+    </div>
+    <div class="carte stat">
+      <span>Niveau actuel</span>
+      <strong>{{ p.niveauActuel ?? '—' }}</strong>
+      @if (!p.niveauActuel) {
+        <small>Estimé après tes premières séances</small>
+      }
+    </div>
+    <div class="carte stat">
+      <span>Certification visée</span>
+      <strong>{{ p.certificationVisee || '—' }}</strong>
+    </div>
+  </div>
+
+  <div class="grille-2">
+    <!-- PUT /api/profils/{id} -->
+    <div class="carte">
+      <h2>Modifier mes objectifs</h2>
+      <form [formGroup]="form" (ngSubmit)="enregistrer()">
+        <ng-container *ngTemplateOutlet="champs" />
+        <div class="actions">
+          <button class="btn secondaire" type="button" (click)="annuler()" [disabled]="form.pristine || enCours()">Annuler</button>
+          <button class="btn" type="submit" [disabled]="form.invalid || form.pristine || enCours()">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- PATCH /api/profils/{id}/consentement -->
+    <div class="carte">
+      <h2>Consentement vocal</h2>
+      <p class="explication">
+        J'accepte que mes enregistrements vocaux soient analysés pendant les séances pour évaluer ma prononciation.
+        Je peux retirer mon accord à tout moment.
+      </p>
+      <div class="consentement">
+        <button
+          type="button"
+          class="interrupteur"
+          [class.on]="p.consentementVocal"
+          [disabled]="enCours()"
+          (click)="basculerConsentement()"
+          role="switch"
+          [attr.aria-checked]="p.consentementVocal"
+          aria-label="Consentement vocal"
+        >
+          <span></span>
+        </button>
+        <div>
+          @if (p.consentementVocal) {
+            <span class="badge vert">Accordé</span>
+          } @else {
+            <span class="badge gris">Non accordé</span>
+          }
+          @if (p.dateConsentement) {
+            <small>Dernier changement : {{ p.dateConsentement | date: 'dd/MM/yyyy à HH:mm' }}</small>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Champs communs (création + modification) -->
+<ng-template #champs>
+  <ng-container [formGroup]="form">
+    <div class="champ">
+      <label for="langue">Langue cible</label>
+      <select id="langue" formControlName="langueCible">
+        @for (l of langues; track l) {
+          <option [value]="l">{{ nomLangue[l] }}</option>
+        }
+      </select>
+    </div>
+    <div class="champ">
+      <label>Niveau visé (CECRL)</label>
+      <div class="niveaux">
+        @for (n of niveaux; track n) {
+          <label class="niveau" [class.choisi]="form.controls.niveauCible.value === n">
+            <input type="radio" formControlName="niveauCible" [value]="n" />
+            {{ n }}
+          </label>
+        }
+      </div>
+    </div>
+    <div class="champ">
+      <label for="certif">Certification visée (facultatif)</label>
+      <input id="certif" formControlName="certificationVisee" placeholder="ex. DELF B2, IELTS" maxlength="60" />
+    </div>
+  </ng-container>
+</ng-template>

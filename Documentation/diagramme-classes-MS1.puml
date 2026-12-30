@@ -1,0 +1,140 @@
+@startuml MS1_profil_service_classes
+title MS1 profil-service : diagramme de classes (couches)
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "tn.esprit.tacautac.profil" {
+
+  package entity {
+    enum RoleMetier { APPRENANT\nFORMATEUR\nADMIN }
+    enum Langue { FR\nEN }
+    enum NiveauCecrl { B1\nB2\nC1\nC2 }
+
+    class Profil <<Entity>> {
+      - id : String  <<@Id, sub Keycloak>>
+      - nom : String
+      - prenom : String
+      - email : String
+      - role : RoleMetier
+      - langueCible : Langue
+      - niveauCible : NiveauCecrl
+      - niveauActuel : NiveauCecrl
+      - certificationVisee : String
+      - consentementVocal : boolean
+      - dateConsentement : LocalDateTime
+    }
+    class Etablissement <<Entity>> {
+      - id : Long
+      - nom : String
+      - ville : String
+    }
+    class Groupe <<Entity>> {
+      - id : Long
+      - nom : String
+      - langue : Langue
+      - niveau : NiveauCecrl
+      - formateurId : String
+      + ajouterMembre(p : Profil) : void
+      + retirerMembre(profilId : String) : void
+    }
+    Etablissement "1" *-- "0..*" Groupe : regroupe >
+    Groupe "0..*" o-- "0..*" Profil : membres >\n(table groupe_membre)
+  }
+
+  package repository {
+    interface ProfilRepository <<JpaRepository<Profil,String>>>
+    interface EtablissementRepository <<JpaRepository<Etablissement,Long>>>
+    interface GroupeRepository <<JpaRepository<Groupe,Long>>> {
+      + findByEtablissementId(id : Long) : List<Groupe>
+      + findByFormateurId(f : String) : List<Groupe>
+      + findByMembresId(m : String) : List<Groupe>
+      + findByFormateurIdAndMembresId(f : String, m : String) : List<Groupe>
+    }
+  }
+
+  package dto {
+    class ProfilCreationRequest
+    class ProfilModificationRequest
+    class ConsentementRequest
+    class ProfilResponse
+    class EtablissementRequest
+    class EtablissementResponse
+    class GroupeRequest
+    class GroupeResponse
+    class AjoutMembreRequest
+    class MembreResponse
+    class NiveauEstimeEvent {
+      apprenantId : String
+      langue : Langue
+      ancienNiveau : NiveauCecrl
+      nouveauNiveau : NiveauCecrl
+    }
+  }
+
+  package service {
+    interface IProfilService {
+      + creer(jwt : Jwt, req : ProfilCreationRequest) : ProfilResponse
+      + moi(jwt : Jwt) : ProfilResponse
+      + consulter(id : String, jwt : Jwt) : ProfilResponse
+      + modifier(id : String, req, jwt : Jwt) : ProfilResponse
+      + changerConsentement(id : String, req, jwt : Jwt) : ProfilResponse
+      + mettreAJourNiveau(evt : NiveauEstimeEvent) : void
+    }
+    interface IGroupeService {
+      + creerEtablissement(req) : EtablissementResponse
+      + groupesEtablissement(id : Long) : List<GroupeResponse>
+      + creerGroupe(req) : GroupeResponse
+      + rechercher(formateurId, membreId) : List<GroupeResponse>
+      + membres(id : Long, jwt : Jwt) : List<MembreResponse>
+      + ajouterMembre(id : Long, req, jwt : Jwt) : GroupeResponse
+      + retirerMembre(id : Long, profilId : String, jwt : Jwt) : void
+    }
+    class ProfilServiceImpl
+    class GroupeServiceImpl
+    class AccesService {
+      + estProprietaire(id : String, jwt : Jwt) : boolean
+      + estFormateurDuGroupe(g : Groupe, jwt : Jwt) : boolean
+      + estService(jwt : Jwt) : boolean
+    }
+    IProfilService <|.. ProfilServiceImpl
+    IGroupeService <|.. GroupeServiceImpl
+  }
+
+  package controller {
+    class ProfilController <<@RestController /api/profils>>
+    class EtablissementController <<@RestController /api/etablissements>>
+    class GroupeController <<@RestController /api/groupes>>
+  }
+
+  package kafka {
+    class NiveauEstimeConsumer <<@KafkaListener niveau.estime.maj>> {
+      + onNiveauEstime(evt : NiveauEstimeEvent) : void
+    }
+  }
+
+  package exception {
+    class GlobalExceptionHandler <<@RestControllerAdvice>>
+    class RessourceIntrouvableException
+    class ConflitException
+    class AccesRefuseException
+  }
+
+  package config {
+    class SecurityConfig <<oauth2ResourceServer, rôles realm>>
+    class KeycloakRoleConverter
+  }
+}
+
+ProfilController --> IProfilService
+EtablissementController --> IGroupeService
+GroupeController --> IGroupeService
+NiveauEstimeConsumer --> IProfilService
+ProfilServiceImpl --> ProfilRepository
+ProfilServiceImpl --> AccesService
+GroupeServiceImpl --> GroupeRepository
+GroupeServiceImpl --> EtablissementRepository
+GroupeServiceImpl --> ProfilRepository
+GroupeServiceImpl --> AccesService
+SecurityConfig --> KeycloakRoleConverter
+@enduml
