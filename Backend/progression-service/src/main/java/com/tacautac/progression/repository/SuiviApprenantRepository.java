@@ -9,6 +9,6 @@ import java.util.Optional;
 
 @Repository
 public interface SuiviApprenantRepository extends JpaRepository<SuiviApprenant, Long> {
-    Optional<SuiviApprenant> findByApprenantId(String apprenantId);
+    Optional<SuiviApprenant> findFirstByApprenantIdOrderByDerniereActiviteDesc(String apprenantId);
     Optional<SuiviApprenant> findByApprenantIdAndLangue(String apprenantId, Langue langue);
 }

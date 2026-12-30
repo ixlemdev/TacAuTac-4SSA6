@@ -15,6 +15,10 @@ spring:
     console:
       enabled: ${H2_CONSOLE_ENABLED:true}
       path: /h2-console
+  jackson:
+    deserialization:
+      # MS4 peut annoncer A2 (épreuve B1 ratée) : niveau hors B1-C2, lu comme absent au lieu de bloquer le message
+      read-unknown-enum-values-as-null: true
   jpa:
     database-platform: org.hibernate.dialect.H2Dialect
     hibernate:
@@ -39,7 +43,7 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/tacautac}
+          issuer-uri: ${KEYCLOAK_ISSUER:http://localhost:8180/realms/tacautac}
           jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/tacautac/protocol/openid-connect/certs}
       client:
         registration:
@@ -86,6 +90,16 @@ management:
     web:
       exposure:
         include: health,info,metrics,circuitbreakers
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: progression-service
+    version: 1.0.0
+    description: "MS5 : suivi de la progression et niveau estimé"
+    team: Tac au Tac
 
 kafka:
   topics:

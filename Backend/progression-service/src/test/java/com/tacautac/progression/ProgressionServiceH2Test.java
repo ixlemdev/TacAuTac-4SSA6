@@ -193,7 +193,7 @@ class ProgressionServiceH2Test {
 
     @Test
     void syntheseGroupe_quandMS1Indisponible_retourneRepliPartiel() {
-        when(profilFeignClient.getGroupeMembres(10L)).thenReturn(Collections.emptyList());
+        when(profilFeignClient.getGroupeMembres(10L)).thenReturn(null); // ce que renvoie le fallback
 
         GroupeSyntheseDTO synthese = progressionService.getSyntheseGroupe(10L);
         assertThat(synthese.isProfilServiceDisponible()).isFalse();

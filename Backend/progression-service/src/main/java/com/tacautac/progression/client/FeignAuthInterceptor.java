@@ -54,7 +54,7 @@ public class FeignAuthInterceptor implements RequestInterceptor {
                 return client.getAccessToken().getTokenValue();
             }
         } catch (Exception ex) {
-            log.debug("[FeignAuth] Impossible d'obtenir un token de service Keycloak : {}", ex.getMessage());
+            log.warn("[FeignAuth] Impossible d'obtenir un token de service Keycloak : {}", ex.getMessage());
         }
         return null;
     }

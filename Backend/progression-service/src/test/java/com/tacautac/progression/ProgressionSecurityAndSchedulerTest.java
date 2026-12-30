@@ -5,6 +5,7 @@ import com.tacautac.progression.client.ProfilFeignClient;
 import com.tacautac.progression.domain.enums.Langue;
 import com.tacautac.progression.domain.enums.SourceScore;
 import com.tacautac.progression.dto.AnalyseResultatEvent;
+import com.tacautac.progression.dto.GroupeDTO;
 import com.tacautac.progression.kafka.ProgressionKafkaProducer;
 import com.tacautac.progression.repository.AlerteRepository;
 import com.tacautac.progression.repository.HistoriqueScoreRepository;
@@ -33,6 +34,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Collections;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -130,6 +132,8 @@ class ProgressionSecurityAndSchedulerTest {
     @Test
     void formateur_accedeAuxGroupesEtAuxApprenants() throws Exception {
         when(profilFeignClient.getGroupeMembres(1L)).thenReturn(Collections.emptyList());
+        when(profilFeignClient.rechercherGroupes("formateur-1", "a1")).thenReturn(List.of(new GroupeDTO(1L, "formateur-1")));
+        when(profilFeignClient.rechercherGroupes("formateur-1", null)).thenReturn(List.of(new GroupeDTO(1L, "formateur-1")));
 
         mockMvc.perform(get("/api/progression/apprenants/a1")
                         .with(jwt()
@@ -142,6 +146,24 @@ class ProgressionSecurityAndSchedulerTest {
                                 .jwt(j -> j.subject("formateur-1"))
                                 .authorities(new SimpleGrantedAuthority("ROLE_FORMATEUR"))))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void formateur_neVoitPasLesApprenantsDesAutresGroupes() throws Exception {
+        var autre = jwt().jwt(j -> j.subject("formateur-2")).authorities(new SimpleGrantedAuthority("ROLE_FORMATEUR"));
+        mockMvc.perform(get("/api/progression/apprenants/a1").with(autre)).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/progression/groupes/1").with(autre)).andExpect(status().isForbidden());
+
+        // MS1 arrêté : on ne peut pas vérifier le groupe
+        when(profilFeignClient.rechercherGroupes("formateur-2", "a1")).thenReturn(null);
+        mockMvc.perform(get("/api/progression/apprenants/a1").with(autre)).andExpect(status().isServiceUnavailable());
+    }
+
+    @Test
+    void parametreInvalide_retourne400() throws Exception {
+        var moi = jwt().jwt(j -> j.subject("a1")).authorities(new SimpleGrantedAuthority("ROLE_APPRENANT"));
+        mockMvc.perform(get("/api/progression/apprenants/a1?langue=XX").with(moi)).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/progression/apprenants/a1/historique?critere=xx").with(moi)).andExpect(status().isBadRequest());
     }
 
     @Test

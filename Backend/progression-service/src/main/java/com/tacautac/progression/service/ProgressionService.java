@@ -51,7 +51,7 @@ public class ProgressionService {
     public SuiviApprenantDTO getSuivi(String apprenantId, Langue langue) {
         SuiviApprenant suivi = (langue != null
                 ? suiviRepo.findByApprenantIdAndLangue(apprenantId, langue)
-                : suiviRepo.findByApprenantId(apprenantId))
+                : suiviRepo.findFirstByApprenantIdOrderByDerniereActiviteDesc(apprenantId))
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Aucune activité trouvée pour apprenantId=" + apprenantId
                                 + (langue != null ? " et langue=" + langue : "")));
@@ -102,7 +102,7 @@ public class ProgressionService {
     @Transactional(readOnly = true)
     public List<HistoriqueScoreDTO> getHistorique(
             String apprenantId, String critere, LocalDate du, LocalDate au) {
-        if (suiviRepo.findByApprenantId(apprenantId).isEmpty()) {
+        if (suiviRepo.findFirstByApprenantIdOrderByDerniereActiviteDesc(apprenantId).isEmpty()) {
             throw new EntityNotFoundException(
                     "Aucune activité trouvée pour apprenantId=" + apprenantId);
         }
@@ -119,7 +119,26 @@ public class ProgressionService {
 
         return scores.stream()
                 .map(this::toHistoriqueDTO)
+                .map(dto -> garderCritere(dto, critere))
                 .collect(Collectors.toList());
+    }
+
+    /** Avec un critère, seuls ce critère et le score global restent dans la réponse. */
+    private HistoriqueScoreDTO garderCritere(HistoriqueScoreDTO dto, String critere) {
+        if (critere == null || critere.isBlank()) {
+            return dto;
+        }
+        String c = critere.toLowerCase(Locale.ROOT);
+        if (!List.of("prononciation", "fluidite", "intonation", "lexique", "grammaire", "coherence").contains(c)) {
+            throw new IllegalArgumentException("Critère inconnu : " + critere);
+        }
+        if (!c.equals("prononciation")) dto.setScorePrononciation(null);
+        if (!c.equals("fluidite")) dto.setScoreFluidite(null);
+        if (!c.equals("intonation")) dto.setScoreIntonation(null);
+        if (!c.equals("lexique")) dto.setScoreLexique(null);
+        if (!c.equals("grammaire")) dto.setScoreGrammaire(null);
+        if (!c.equals("coherence")) dto.setScoreCoherence(null);
+        return dto;
     }
 
     /** Compatibilité sans bornes de dates. */
@@ -132,7 +151,7 @@ public class ProgressionService {
     @Transactional(readOnly = true)
     public GroupeSyntheseDTO getSyntheseGroupe(Long groupeId) {
         List<ProfilDTO> membres = profilClient.getGroupeMembres(groupeId);
-        boolean disponible = membres != null && !membres.isEmpty();
+        boolean disponible = membres != null;
 
         if (!disponible) {
             return GroupeSyntheseDTO.builder()
@@ -145,7 +164,7 @@ public class ProgressionService {
 
         List<GroupeSyntheseDTO.MembreSyntheseDTO> syntheses = membres.stream()
                 .map(profil -> {
-                    Optional<SuiviApprenant> opt = suiviRepo.findByApprenantId(profil.getId());
+                    Optional<SuiviApprenant> opt = suiviRepo.findFirstByApprenantIdOrderByDerniereActiviteDesc(profil.getId());
                     Double moyenne = opt.map(this::calculerMoyenneGlobale).orElse(null);
                     String tendance = opt.map(this::calculerTendance).orElse("INCONNU");
                     return GroupeSyntheseDTO.MembreSyntheseDTO.builder()
@@ -243,7 +262,7 @@ public class ProgressionService {
                         SuiviApprenant.builder()
                                 .apprenantId(event.getApprenantId())
                                 .langue(langueEvent)
-                                .niveauCible(NiveauCecrl.B2)
+                                .niveauCible(event.getNiveau() != null ? event.getNiveau() : NiveauCecrl.B2)
                                 .build()));
 
         HistoriqueScore hs = HistoriqueScore.builder()
@@ -323,13 +342,18 @@ public class ProgressionService {
     /** Purge l'historique correspondant lors de la suppression d'un audio (RGPD). */
     @Transactional
     public void supprimerAnalyse(EnregistrementSupprimeEvent event) {
-        if (event.getAnalyseId() == null) {
-            return;
-        }
-        historiqueRepo.findByAnalyseId(event.getAnalyseId()).ifPresent(hs -> {
+        // l'analyseId peut manquer si l'audio a été supprimé avant la fin de l'analyse
+        List<HistoriqueScore> scores = event.getAnalyseId() != null
+                ? historiqueRepo.findByAnalyseId(event.getAnalyseId()).stream().toList()
+                : historiqueRepo.findByEnregistrementId(event.getEnregistrementId());
+        for (HistoriqueScore hs : scores) {
+            SuiviApprenant suivi = hs.getSuivi();
             historiqueRepo.delete(hs);
-            log.info("[RGPD] HistoriqueScore supprimé pour analyseId={}", event.getAnalyseId());
-        });
+            historiqueRepo.flush();
+            suivi.setNbSeances(Math.max(0, suivi.getNbSeances() - 1));
+            mettreAJourNiveauEstimeEtPublier(suivi);
+            log.info("[RGPD] HistoriqueScore supprimé pour analyseId={}", hs.getAnalyseId());
+        }
     }
 
     // ── Logique métier privée ─────────────────────────────────────────────────

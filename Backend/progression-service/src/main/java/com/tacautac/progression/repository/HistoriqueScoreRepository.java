@@ -15,4 +15,6 @@ public interface HistoriqueScoreRepository extends JpaRepository<HistoriqueScore
             String apprenantId, LocalDateTime debut, LocalDateTime fin);
     List<HistoriqueScore> findBySuivi_IdOrderByDateDesc(Long suiviId);
     Optional<HistoriqueScore> findByAnalyseId(String analyseId);
+
+    List<HistoriqueScore> findByEnregistrementId(Long enregistrementId);
 }
