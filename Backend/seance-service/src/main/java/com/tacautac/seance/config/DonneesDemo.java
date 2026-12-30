@@ -12,11 +12,13 @@ import com.tacautac.seance.repository.SeanceRepository;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** Données de démonstration, insérées au premier démarrage (base vide). */
+/** Données de démonstration, insérées au premier démarrage (base vide). DONNEES_DEMO=false pour ne pas les créer. */
 @Configuration
+@ConditionalOnProperty(name = "tacautac.donnees-demo", havingValue = "true", matchIfMissing = true)
 public class DonneesDemo {
 
     @Bean

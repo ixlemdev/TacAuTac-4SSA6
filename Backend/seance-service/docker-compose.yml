@@ -1,177 +1,39 @@
-# MS3 et tout ce qu'il lui faut : MySQL, Kafka, Keycloak, Eureka, la Gateway, MS1, MS2 et MS-IA.
-# Depuis Backend/seance-service :   docker compose up -d --build      (environ 5 Go de memoire)
+# MS3 et seulement ce qu'il lui faut (sans MS4, MS5, MS6 ni le front). Toute l'application : ../compose.yaml
+# Depuis Backend/seance-service :   docker compose up -d --build
 # Gateway et Swagger : http://localhost:8080/swagger-ui.html
 # Eureka : http://localhost:8761     Keycloak : http://localhost:8180 (admin / admin)
 # Arreter : docker compose down      (ajouter -v pour effacer aussi la base et les audios)
 # Envoyer les images sur Docker Hub : DOCKER_USER=mon_compte docker compose build, puis docker compose push
 name: tacautac-ms3
 
-# reglages communs aux services Spring ; dans Docker, "localhost" est remplace par le nom du conteneur
-x-environnement: &environnement
-  EUREKA_URL: http://eureka-server:8761/eureka
-  KAFKA_BOOTSTRAP: kafka:9092
-  KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/tacautac/protocol/openid-connect/certs
-  JAVA_TOOL_OPTIONS: -Xmx256m
-
+# "extends" : la description de chaque conteneur est lue dans ../compose.yaml, pour ne rien ecrire deux fois
 services:
-
-  # ---------- Infrastructure ----------
   mysql:
-    image: mysql:8.4
-    mem_limit: 700m
-    environment:
-      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
-    volumes:
-      # une base et un utilisateur par service, crees au premier demarrage
-      - ../mysql-init:/docker-entrypoint-initdb.d:ro
-      - donnees-mysql:/var/lib/mysql
-    healthcheck:
-      # la derniere base creee : si elle repond, les autres sont pretes
-      test: ["CMD-SHELL", "mysql -h 127.0.0.1 -uexamen_user -pexamen_pwd -e 'SELECT 1' tacautac_examen"]
-      interval: 5s
-      timeout: 5s
-      retries: 40
-
+    extends: { file: ../compose.yaml, service: mysql }
+  mongodb:
+    extends: { file: ../compose.yaml, service: mongodb }
   kafka:
-    image: apache/kafka:3.9.1
-    mem_limit: 600m
-    environment:
-      KAFKA_HEAP_OPTS: -Xmx256m
-      KAFKA_NODE_ID: 1
-      KAFKA_PROCESS_ROLES: broker,controller
-      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
-      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
-      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-    healthcheck:
-      test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/9092"]
-      interval: 5s
-      timeout: 5s
-      retries: 60
-
+    extends: { file: ../compose.yaml, service: kafka }
   keycloak:
-    image: quay.io/keycloak/keycloak:26.8.4
-    command: start-dev --import-realm
-    mem_limit: 900m
-    ports:
-      - "127.0.0.1:8180:8080"
-    environment:
-      KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
-      # le jeton porte toujours l'adresse localhost:8180, meme demande par un conteneur
-      KC_HOSTNAME: http://localhost:8180
-      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
-    volumes:
-      # realm exporte : roles, clients et comptes de test
-      - ../keycloak:/opt/keycloak/data/import:ro
-    healthcheck:
-      test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/8080"]
-      interval: 5s
-      timeout: 5s
-      retries: 60
-
+    extends: { file: ../compose.yaml, service: keycloak }
+  languagetool:
+    extends: { file: ../compose.yaml, service: languagetool }
   eureka-server:
-    build: ../eureka-server
-    image: ${DOCKER_USER:-tacautac}/eureka-server:1.0
-    mem_limit: 450m
-    ports:
-      - "127.0.0.1:8761:8761"
-    environment:
-      JAVA_TOOL_OPTIONS: -Xmx200m
-    healthcheck:
-      test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/8761"]
-      interval: 5s
-      timeout: 5s
-      retries: 60
-
+    extends: { file: ../compose.yaml, service: eureka-server }
   api-gateway:
-    build: ../api-gateway
-    image: ${DOCKER_USER:-tacautac}/api-gateway:1.0
-    mem_limit: 500m
-    ports:
-      - "127.0.0.1:8080:8080"
-    depends_on:
-      eureka-server: { condition: service_healthy }
-      keycloak: { condition: service_healthy }
-    environment:
-      <<: *environnement
-
-  # ---------- MS3 : aucun port publie, on y accede seulement par la Gateway ----------
+    extends: { file: ../compose.yaml, service: api-gateway }
   seance-service:
-    build: .
-    image: ${DOCKER_USER:-tacautac}/seance-service:1.0
-    mem_limit: 600m
-    restart: on-failure
-    depends_on:
-      mysql: { condition: service_healthy }
-      kafka: { condition: service_healthy }
-      keycloak: { condition: service_healthy }
-      eureka-server: { condition: service_healthy }
-    environment:
-      <<: *environnement
-      KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/tacautac/protocol/openid-connect/token
-      KEYCLOAK_CLIENT_SECRET: seance-secret-dev
-      DB_HOST: mysql
-      DB_USERNAME: seance_user
-      DB_PASSWORD: seance_pwd
-      AUDIO_DIR: /data/audio
-    volumes:
-      - donnees-audio:/data/audio
-    healthcheck:
-      test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/8083"]
-      interval: 5s
-      timeout: 5s
-      retries: 60
-
-  # ---------- Les services que MS3 appelle ----------
-  # MS1 et MS2 : leur code est encore sur leurs branches. Une fois fusionnees : build: ../profil-service et ../contenu-service
+    extends: { file: ../compose.yaml, service: seance-service }
   profil-service:
-    build: https://github.com/ixlemdev/TacAuTac-4SSA6.git#profil-service:Backend/profil-service
-    image: ${DOCKER_USER:-tacautac}/profil-service:1.0
-    mem_limit: 600m
-    restart: on-failure
-    depends_on:
-      mysql: { condition: service_healthy }
-      kafka: { condition: service_healthy }
-      keycloak: { condition: service_healthy }
-      eureka-server: { condition: service_healthy }
-    environment:
-      <<: *environnement
-      DB_HOST: mysql
-      DB_USERNAME: profil_user
-      DB_PASSWORD: profil_pwd
-
+    extends: { file: ../compose.yaml, service: profil-service }
   contenu-service:
-    build: https://github.com/ixlemdev/TacAuTac-4SSA6.git#contenu-projet:Backend/contenu-service
-    image: ${DOCKER_USER:-tacautac}/contenu-service:1.0
-    mem_limit: 600m
-    restart: on-failure
-    depends_on:
-      kafka: { condition: service_healthy }
-      keycloak: { condition: service_healthy }
-      eureka-server: { condition: service_healthy }
-    environment:
-      <<: *environnement
-      H2_DIR: /data
-    volumes:
-      - donnees-contenu:/data
-
-  # MS-IA (Python) : recoit audio.recu et repond analyse.terminee
+    extends: { file: ../compose.yaml, service: contenu-service }
   analyse-service:
-    build: ../analyse-service
-    image: ${DOCKER_USER:-tacautac}/analyse-service:1.0
-    mem_limit: 300m
-    depends_on:
-      kafka: { condition: service_healthy }
-      eureka-server: { condition: service_healthy }
-    environment:
-      EUREKA_URL: http://eureka-server:8761/eureka
-      KAFKA_BOOTSTRAP: kafka:9092
-      INSTANCE_HOST: analyse-service
+    extends: { file: ../compose.yaml, service: analyse-service }
 
 volumes:
   donnees-mysql:
+  donnees-mongo:
+  donnees-kafka:
   donnees-audio:
   donnees-contenu:

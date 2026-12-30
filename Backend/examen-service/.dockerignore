@@ -1,4 +1,3 @@
-*
-!target
-target/*
-!target/examen-service-*.jar
+target/
+.idea/
+*.md
