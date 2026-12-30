@@ -1,0 +1,28 @@
+# ==============================================================================
+# Profil H2 — Base de données H2 en mémoire (développement local sans MySQL)
+# Lancement : mvn spring-boot:run -Dspring-boot.run.profiles=h2
+# Console H2 : http://localhost:8085/h2-console
+# ==============================================================================
+
+spring:
+  config:
+    import: ""
+  datasource:
+    url: jdbc:h2:mem:tacautac_progression;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;MODE=MySQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+    open-in-view: false
+
+eureka:
+  client:
+    enabled: false
