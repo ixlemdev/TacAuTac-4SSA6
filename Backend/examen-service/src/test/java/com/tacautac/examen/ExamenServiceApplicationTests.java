@@ -64,6 +64,12 @@ class ExamenServiceApplicationTests {
         var url=creer();
         mvc.perform(get(url).with(utilisateur("autre","APPRENANT"))).andExpect(status().isForbidden());
         mvc.perform(get(url).with(utilisateur("prof","FORMATEUR"))).andExpect(status().isForbidden());
+        when(profils.groupes(eq("prof"),eq("adam"),any())).thenReturn(java.util.List.of(Map.of("id",1)));
+        mvc.perform(get(url).with(utilisateur("prof","FORMATEUR"))).andExpect(status().isOk());
+        when(profils.groupes(any(),any(),any())).thenThrow(new IllegalStateException());
+        mvc.perform(get(url).with(utilisateur("prof","FORMATEUR"))).andExpect(status().isServiceUnavailable());
+        mvc.perform(get(url).with(admin)).andExpect(status().isOk());
+        mvc.perform(get("/api/examens").with(admin)).andExpect(jsonPath("$.total").isNumber());
         mvc.perform(get("/api/examens?size=0").with(eleve)).andExpect(status().isBadRequest());
         mvc.perform(patch(url+"/statut").with(eleve).contentType("application/json").content("{\"statut\":\"TERMINE\"}"))
             .andExpect(status().isConflict());
@@ -96,6 +102,7 @@ class ExamenServiceApplicationTests {
         String pdf=reponse.getHeader("Location");
         var bytes=mvc.perform(get(pdf).with(eleve)).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
         assertThat(bytes).startsWith("%PDF".getBytes());
+        mvc.perform(get(url).with(eleve)).andExpect(jsonPath("$.attestation.statut").value("VALIDE"));
         String code=mapper.readTree(reponse.getContentAsString()).get("codeVerification").asText();
         try (var doc=org.apache.pdfbox.Loader.loadPDF(bytes)) {
             var image=new org.apache.pdfbox.rendering.PDFRenderer(doc).renderImageWithDPI(0,144);

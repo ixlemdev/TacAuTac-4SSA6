@@ -31,7 +31,7 @@ services:
       KAFKA_ENABLED: ${KAFKA_ENABLED:-false}
       KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-kafka:9092}
       KEYCLOAK_ISSUER: ${KEYCLOAK_ISSUER:-http://localhost:8180/realms/tacautac}
-      KEYCLOAK_JWKS: ${KEYCLOAK_JWKS:-http://keycloak:8180/realms/tacautac/protocol/openid-connect/certs}
+      KEYCLOAK_JWK_SET_URI: ${KEYCLOAK_JWK_SET_URI:-http://keycloak:8180/realms/tacautac/protocol/openid-connect/certs}
       GATEWAY_URL: ${GATEWAY_URL:-http://localhost:8084}
       SUJETS_DEMO: ${SUJETS_DEMO:-}
       CONTENU_URL: ${CONTENU_URL:-http://contenu-service:8082}

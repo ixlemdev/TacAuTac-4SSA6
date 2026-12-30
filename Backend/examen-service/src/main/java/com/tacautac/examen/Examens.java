@@ -10,6 +10,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.cloud.client.circuitbreaker.CircuitBreakerFactory;
 import org.springframework.data.domain.PageRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
@@ -25,18 +26,26 @@ class Examens {
     private final Parties parties;
     private final Sujets sujets;
     private final Resultats resultats;
+    private final Attestations attestations;
+    private final Profils profils;
+    private final CircuitBreakerFactory<?,?> circuits;
 
-    Examens(Sessions sessions, Parties parties, Sujets sujets, Resultats resultats) {
+    Examens(Sessions sessions, Parties parties, Sujets sujets, Resultats resultats, Attestations attestations,
+            Profils profils, CircuitBreakerFactory<?,?> circuits) {
         this.sessions = sessions;
         this.parties = parties;
         this.sujets = sujets;
         this.resultats = resultats;
+        this.attestations = attestations;
+        this.profils = profils;
+        this.circuits = circuits;
     }
 
     record Demande(@Size(max=80) String certification, Langue langue, @NotNull NiveauCecrl niveauVise) {}
     record Transition(@NotNull StatutExamen statut, @Positive Long monologueId, @Positive Long interactionId) {}
     record Partie(TypePartie type, Integer ordre, Long enregistrementId, Double score, Boolean valide) {}
-    record Detail(SessionExamen examen, List<Partie> parties) {}
+    record Certificat(Long id, String codeVerification, StatutAttestation statut) {}
+    record Detail(SessionExamen examen, List<Partie> parties, Certificat attestation) {}
     record Creation(SessionExamen examen, Map<String,Object> sujet) {}
     record Liste(List<SessionExamen> examens, long total, int page) {}
     record Bilan(String statut, Double noteSur25, NiveauCecrl niveauAtteint, List<Partie> parties,
@@ -51,9 +60,14 @@ class Examens {
             && realm.get("roles") instanceof List<?> roles && roles.contains(role);
     }
 
-    static void lecture(Jwt jwt, String id) {
-        verifier(id.equals(jwt.getSubject()) || (role(jwt,"FORMATEUR")
-            && jwt.getClaim("apprenants") instanceof List<?> ids && ids.contains(id)), FORBIDDEN, "Accès refusé");
+    /** L'apprenant lui-même, un ADMIN, ou un FORMATEUR qui a cet apprenant dans un de ses groupes (demandé à MS1). */
+    private void lecture(Jwt jwt, String id) {
+        if (id.equals(jwt.getSubject()) || role(jwt,"ADMIN")) return;
+        verifier(role(jwt,"FORMATEUR"), FORBIDDEN, "Accès refusé");
+        String bearer = "Bearer "+jwt.getTokenValue();
+        var communs = circuits.create("profil").run(() -> profils.groupes(jwt.getSubject(),id,bearer),
+            ex -> { throw new ResponseStatusException(SERVICE_UNAVAILABLE,"Profil indisponible : groupe non vérifié"); });
+        verifier(!communs.isEmpty(), FORBIDDEN, "Cet apprenant n'est dans aucun de vos groupes");
     }
 
     @PostMapping
@@ -74,7 +88,9 @@ class Examens {
 
     private Detail detail(SessionExamen e) {
         return new Detail(e, parties.findBySessionExamenIdOrderByOrdre(e.getId()).stream()
-            .map(p -> new Partie(p.getType(),p.getOrdre(),p.getEnregistrementId(),p.getScore(),p.getScoreValide())).toList());
+            .map(p -> new Partie(p.getType(),p.getOrdre(),p.getEnregistrementId(),p.getScore(),p.getScoreValide())).toList(),
+            attestations.findBySessionExamenId(e.getId())
+                .map(a -> new Certificat(a.getId(),a.getCodeVerification(),a.getStatut())).orElse(null));
     }
 
     @GetMapping("/{id}")
@@ -83,13 +99,18 @@ class Examens {
     }
 
     @GetMapping
+    @Operation(summary="Mes épreuves ; celles d'un apprenant (FORMATEUR) ; toutes (ADMIN sans apprenantId)")
     Liste liste(@AuthenticationPrincipal Jwt jwt, @RequestParam(required=false) String apprenantId,
                 @RequestParam(required=false) StatutExamen statut, @RequestParam(defaultValue="0") int page,
                 @RequestParam(defaultValue="10") int size) {
         String id = apprenantId == null ? jwt.getSubject() : apprenantId;
         verifier(id != null && page>=0 && size>0 && size<=100, BAD_REQUEST, "Pagination ou apprenant invalide");
-        lecture(jwt,id);
         var req = PageRequest.of(page,size);
+        if (apprenantId==null && role(jwt,"ADMIN")) {
+            var toutes = statut==null ? sessions.findAllByOrderByIdDesc(req) : sessions.findByStatutOrderByIdDesc(statut,req);
+            return new Liste(toutes.getContent(),toutes.getTotalElements(),page);
+        }
+        lecture(jwt,id);
         var liste = statut == null ? sessions.findByApprenantIdOrderByIdDesc(id,req)
             : sessions.findByApprenantIdAndStatutOrderByIdDesc(id,statut,req);
         return new Liste(liste.getContent(),liste.getTotalElements(),page);

@@ -25,7 +25,7 @@ Depuis Backend/examen-service avec Java 17 et Maven, lancer `mvn clean verify`. 
 | DB_HOST, DB_PORT, DB_USERNAME, DB_PASSWORD | Connexion locale par défaut à tacautac_examen sur localhost:3306. Utiliser un compte dédié en équipe. |
 | EUREKA_ENABLED, EUREKA_URL | Inscription et découverte. Pour démarrer seul, désactiver Eureka et définir CONTENU_URL et PROFIL_URL pour les appels directs. |
 | KAFKA_ENABLED, KAFKA_BOOTSTRAP | Consommateurs et publication activés par défaut. Sans broker, mettre KAFKA_ENABLED à false. |
-| KEYCLOAK_ISSUER, KEYCLOAK_JWKS | Émetteur exact du JWT et URL des clés publiques accessible depuis MS4. Realm par défaut tacautac. |
+| KEYCLOAK_ISSUER, KEYCLOAK_JWK_SET_URI | Émetteur exact du JWT et URL des clés publiques accessible depuis MS4. Realm par défaut tacautac. |
 | GATEWAY_URL | Adresse de la Gateway utilisée par Swagger et le QR. Pour scanner sur un téléphone, indiquer une adresse accessible depuis celui-ci avant de générer le PDF. |
 
 L’identité provient du champ sub. Les rôles APPRENANT, ADMIN et FORMATEUR proviennent de realm_access.roles. La lecture par un formateur exige le champ apprenants contenant les identifiants autorisés. Configurer ce mapper avec l’équipe Keycloak. À défaut, l’accès aux autres apprenants reste interdit. Le QR public montre le statut, la date, le niveau et la mention indicative sans identifiant personnel.

@@ -10,6 +10,8 @@ import java.util.*;
 interface Sessions extends JpaRepository<SessionExamen,Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<SessionExamen> findLockedById(Long id);
+    Page<SessionExamen> findAllByOrderByIdDesc(Pageable page);
+    Page<SessionExamen> findByStatutOrderByIdDesc(StatutExamen statut, Pageable page);
     Page<SessionExamen> findByApprenantIdOrderByIdDesc(String id, Pageable page);
     Page<SessionExamen> findByApprenantIdAndStatutOrderByIdDesc(String id, StatutExamen statut, Pageable page);
 }
