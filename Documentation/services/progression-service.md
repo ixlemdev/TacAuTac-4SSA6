@@ -124,3 +124,17 @@ Erreurs au format **ProblemDetail (RFC 7807)**.
 | **Consommé** | `enregistrement.supprime` | MS3 → MS5 | `enregistrementId`, `analyseId?`, `apprenantId` (RGPD) |
 | **Produit** | `niveau.estime.maj` | MS5 → **MS1, MS6** | `apprenantId`, `langue`, `ancienNiveau`, `nouveauNiveau` |
 | **Produit** | `alerte.creee` | MS5 → **MS6** | `alerteId`, `apprenantId`, `type`, `message`, `date` |
+
+---
+
+## 6. Sécurité, configuration et planification
+
+- **SecurityConfig** (`OAuth2 Resource Server` + `@EnableMethodSecurity`) :
+  - `/actuator/health/**`, `/actuator/info`, `/v3/api-docs/**`, `/swagger-ui/**`, `/h2-console/**` : **publics**.
+  - Routes `/api/progression/apprenants/{id}/**` : accessibles uniquement à l'apprenant propriétaire (`#id == authentication.name`) ou aux rôles `FORMATEUR` / `ADMIN`.
+  - Routes `/api/progression/groupes/**` et `PATCH /api/progression/alertes/{id}` : réservées aux rôles `FORMATEUR` / `ADMIN`.
+- **Docker & Keycloak :**
+  - `issuer-uri` : `${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/tacautac}`
+  - `jwk-set-uri` : `${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/tacautac/protocol/openid-connect/certs}` *(dans Docker : `http://keycloak:8080/realms/tacautac/protocol/openid-connect/certs`)*
+- **Appel MS5 → MS1 (token de service) :** `FeignAuthInterceptor` obtient un JWT `client_credentials` (`keycloak-service`) via `OAuth2AuthorizedClientManager` pour appeler `profil-service` (avec `spring.cloud.openfeign.circuitbreaker.enabled=true`).
+- **Tâche planifiée (`@Scheduled`) :** `InactiviteScheduler` exécute quotidiennement (`0 0 8 * * *`, configurable via `INACTIVITE_CRON`) la détection d'inactivité ≥ 14 jours et publie `alerte.creee`.

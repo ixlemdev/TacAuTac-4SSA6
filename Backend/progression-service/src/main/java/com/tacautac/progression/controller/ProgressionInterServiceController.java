@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -24,6 +25,7 @@ public class ProgressionInterServiceController {
     private final ProgressionService progressionService;
 
     @GetMapping("/{apprenantId}/niveau")
+    @PreAuthorize("hasAnyRole('FORMATEUR', 'ADMIN', 'SERVICE') or #apprenantId == authentication.name")
     @Operation(summary = "Récupérer le niveau CECRL estimé d'un apprenant pour une langue (MS1)")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Niveau estimé retourné"),

@@ -31,11 +31,27 @@ spring:
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+  cloud:
+    openfeign:
+      circuitbreaker:
+        enabled: true
   security:
     oauth2:
       resourceserver:
         jwt:
           issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/tacautac}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/tacautac/protocol/openid-connect/certs}
+      client:
+        registration:
+          keycloak-service:
+            provider: keycloak
+            client-id: ${MS5_CLIENT_ID:progression-service}
+            client-secret: ${MS5_CLIENT_SECRET:progression-secret}
+            authorization-grant-type: client_credentials
+            scope: openid
+        provider:
+          keycloak:
+            token-uri: ${KEYCLOAK_TOKEN_URI:http://localhost:8180/realms/tacautac/protocol/openid-connect/token}
 
 eureka:
   client:
@@ -79,3 +95,7 @@ kafka:
     enregistrement-supprime: enregistrement.supprime
     niveau-estime-maj: niveau.estime.maj
     alerte-creee: alerte.creee
+
+progression:
+  inactivite:
+    cron: "${INACTIVITE_CRON:0 0 8 * * *}"

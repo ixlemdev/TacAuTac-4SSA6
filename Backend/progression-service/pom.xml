@@ -91,10 +91,14 @@
             <artifactId>spring-kafka</artifactId>
         </dependency>
 
-        <!-- Sécurité Keycloak OAuth2 Resource Server -->
+        <!-- Sécurité Keycloak OAuth2 Resource Server & Client (service token) -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-client</artifactId>
         </dependency>
 
         <!-- Actuator & OpenAPI Swagger -->
@@ -119,6 +123,11 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-test</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>

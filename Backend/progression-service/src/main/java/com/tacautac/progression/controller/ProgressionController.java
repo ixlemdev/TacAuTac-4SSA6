@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -29,6 +30,7 @@ public class ProgressionController {
     private final ProgressionService progressionService;
 
     @GetMapping("/apprenants/{id}")
+    @PreAuthorize("hasAnyRole('FORMATEUR', 'ADMIN') or #id == authentication.name")
     @Operation(summary = "Niveau estimé, écart avec la cible et moyennes par critère")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Suivi trouvé"),
@@ -42,6 +44,7 @@ public class ProgressionController {
     }
 
     @PostMapping("/apprenants/{id}")
+    @PreAuthorize("hasAnyRole('FORMATEUR', 'ADMIN', 'SERVICE') or #id == authentication.name")
     @Operation(summary = "Initialiser ou récupérer le suivi d'un apprenant")
     public ResponseEntity<SuiviApprenantDTO> getSuiviOuCreer(
             @PathVariable String id,
@@ -51,6 +54,7 @@ public class ProgressionController {
     }
 
     @GetMapping("/apprenants/{id}/historique")
+    @PreAuthorize("hasAnyRole('FORMATEUR', 'ADMIN') or #id == authentication.name")
     @Operation(summary = "Courbe d'un critère sur une période (du / au)")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Historique retourné"),
@@ -66,6 +70,7 @@ public class ProgressionController {
     }
 
     @GetMapping("/apprenants/{id}/alertes")
+    @PreAuthorize("hasAnyRole('FORMATEUR', 'ADMIN') or #id == authentication.name")
     @Operation(summary = "Alertes d'un apprenant")
     public ResponseEntity<List<AlerteDTO>> getAlertesApprenant(
             @PathVariable String id,
@@ -74,6 +79,7 @@ public class ProgressionController {
     }
 
     @GetMapping("/groupes/{id}")
+    @PreAuthorize("hasAnyRole('FORMATEUR', 'ADMIN')")
     @Operation(summary = "Synthèse d'un groupe : niveau et tendance de chaque membre")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Synthèse complète ou partielle si MS1 indisponible"),
@@ -85,6 +91,7 @@ public class ProgressionController {
     }
 
     @GetMapping("/groupes/{id}/alertes")
+    @PreAuthorize("hasAnyRole('FORMATEUR', 'ADMIN')")
     @Operation(summary = "Alertes des membres d'un groupe (non traitées par défaut)")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Liste des alertes du groupe"),
@@ -98,6 +105,7 @@ public class ProgressionController {
     }
 
     @PatchMapping("/alertes/{id}")
+    @PreAuthorize("hasAnyRole('FORMATEUR', 'ADMIN')")
     @Operation(summary = "Marquer une alerte traitée ({'traitee': true})")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Alerte mise à jour"),
