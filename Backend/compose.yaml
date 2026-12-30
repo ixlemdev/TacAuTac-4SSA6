@@ -14,6 +14,8 @@ x-environnement: &environnement
   KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/tacautac/protocol/openid-connect/certs
   KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/tacautac/protocol/openid-connect/token
   JAVA_TOOL_OPTIONS: -Xmx192m -XX:+UseSerialGC
+  # un conteneur est a l'heure UTC par defaut : les dates et les rappels auraient une heure de retard
+  TZ: Africa/Tunis
   # par defaut, un service arrete ou redemarre met plus d'une minute a etre remarque ; ici, quelques secondes
   EUREKA_CLIENT_REGISTRYFETCHINTERVALSECONDS: 5
   EUREKA_INSTANCE_LEASERENEWALINTERVALINSECONDS: 5
