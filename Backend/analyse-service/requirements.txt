@@ -3,3 +3,17 @@ fastapi==0.165.0
 uvicorn[standard]==0.54.0
 py-eureka-client==0.13.3
 aiokafka==0.15.0
+# appels HTTP vers MS1, MS2, MS3, Keycloak et LanguageTool
+httpx==0.29.0
+# verification des jetons Keycloak
+pyjwt[crypto]==2.15.1
+# MongoDB
+pymongo==4.20.3
+# Whisper : transcription mot par mot (av 17 n'est pas compatible avec cette version)
+faster-whisper==1.2.1
+av==16.1.0
+# comparaison de sens entre la consigne et la reponse
+fastembed==0.10.1
+# frequence des mots, pour la richesse du vocabulaire
+wordfreq==3.1.1
+numpy==2.6.0
