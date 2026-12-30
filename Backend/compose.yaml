@@ -1,0 +1,130 @@
+# Toute l'application Tac au Tac : les 7 microservices, leurs bases, Kafka, Keycloak, Eureka et la Gateway.
+# Depuis Backend :   docker compose up -d --build        (prévoir au moins 8 Go de mémoire pour Docker)
+# Gateway : http://localhost:8080   Eureka : http://localhost:8761   E-mails : http://localhost:8025
+# Arrêter : docker compose down     (ajouter -v pour effacer aussi les bases)
+name: tacautac
+
+# Kafka, Keycloak, Mailpit, Eureka, la Gateway et MS6 sont décrits dans le compose de MS6
+include:
+  - notification-service/compose.yaml
+
+# réglages communs aux services Spring
+x-environnement: &environnement
+  EUREKA_URL: http://eureka-server:8761/eureka
+  KAFKA_BOOTSTRAP: kafka:29092
+  KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/tacautac/protocol/openid-connect/certs
+  JAVA_TOOL_OPTIONS: -Xmx256m
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      # une base et un utilisateur par service (MS1, MS3, MS4), créés au premier démarrage
+      - ./mysql-init:/docker-entrypoint-initdb.d:ro
+      - donnees-mysql:/var/lib/mysql
+    healthcheck:
+      # la dernière base du dossier mysql-init : si elle répond, les autres sont prêtes
+      test: ["CMD-SHELL", "mysql -h 127.0.0.1 -uexamen_user -pexamen_pwd -e 'SELECT 1' tacautac_examen"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  # MS1 : son code est encore sur la branche profil-service. Une fois fusionnée, remplacer par « build: ./profil-service ».
+  profil-service:
+    build: https://github.com/ixlemdev/TacAuTac-4SSA6.git#profil-service:Backend/profil-service
+    depends_on:
+      mysql: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+      eureka-server: { condition: service_healthy }
+    environment:
+      <<: *environnement
+      DB_HOST: mysql
+      DB_USERNAME: profil_user
+      DB_PASSWORD: profil_pwd
+
+  # MS2
+  contenu-service:
+    build:
+      context: ./contenu-service
+      dockerfile: ../notification-service/Dockerfile
+    depends_on:
+      eureka-server: { condition: service_healthy }
+    environment:
+      <<: *environnement
+      H2_DIR: /data
+    volumes:
+      - donnees-contenu:/data
+
+  # MS3
+  seance-service:
+    build:
+      context: ./seance-service
+      dockerfile: ../notification-service/Dockerfile
+    depends_on:
+      mysql: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      eureka-server: { condition: service_healthy }
+    environment:
+      <<: *environnement
+      DB_HOST: mysql
+      DB_USERNAME: seance_user
+      DB_PASSWORD: seance_pwd
+      AUDIO_DIR: /data/audio
+    volumes:
+      - donnees-seance:/data
+
+  # MS4
+  examen-service:
+    build:
+      context: ./examen-service
+      dockerfile: ../notification-service/Dockerfile
+    depends_on:
+      mysql: { condition: service_healthy }
+      eureka-server: { condition: service_healthy }
+    environment:
+      <<: *environnement
+      DB_HOST: mysql
+      DB_USERNAME: examen_user
+      DB_PASSWORD: examen_pwd
+
+  # MS5
+  progression-service:
+    build:
+      context: ./progression-service
+      dockerfile: ../notification-service/Dockerfile
+    depends_on:
+      eureka-server: { condition: service_healthy }
+    environment:
+      <<: *environnement
+      H2_DIR: /data
+    volumes:
+      - donnees-progression:/data
+
+  # MS-IA (Python)
+  analyse-service:
+    build:
+      context: ./analyse-service
+      dockerfile_inline: |
+        FROM python:3.12-slim
+        WORKDIR /srv
+        COPY requirements.txt .
+        RUN pip install --no-cache-dir -r requirements.txt
+        COPY app ./app
+        CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8087"]
+    depends_on:
+      kafka: { condition: service_healthy }
+      eureka-server: { condition: service_healthy }
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka
+      KAFKA_BOOTSTRAP: kafka:29092
+      INSTANCE_HOST: analyse-service
+      PYTHONUNBUFFERED: "1"
+
+volumes:
+  donnees-mysql:
+  donnees-contenu:
+  donnees-seance:
+  donnees-progression:

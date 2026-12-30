@@ -68,7 +68,7 @@ Sans Keycloak : configuration **notification-service (8086, dev sans Keycloak)**
 
 ## Lancer avec Docker
 
-`docker compose up -d --build` démarre MS6, Kafka, Keycloak, Mailpit, Eureka et la Gateway. profil-service n'y est pas encore : les e-mails restent en attente et les alertes partent dans le DLT.
+`docker compose up -d --build` démarre MS6, Kafka, Keycloak, Mailpit, Eureka et la Gateway. profil-service n’y est pas : les e-mails restent en attente et les alertes partent dans le DLT. Pour toute l’application (7 microservices et leurs bases), lancer la même commande depuis `Backend`, avec `Backend/compose.yaml`.
 
 ## Tests
 
