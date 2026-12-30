@@ -250,15 +250,15 @@ public class ProgressionService {
                 .suivi(suivi)
                 .analyseId(event.getAnalyseId())
                 .enregistrementId(event.getEnregistrementId())
-                .source(event.getSource())
-                .niveauSujet(event.getNiveauSujet())
+                .source(event.getContexte())
+                .niveauSujet(event.getNiveau())
                 .date(event.getDate() != null ? event.getDate() : LocalDateTime.now())
-                .scorePrononciation(event.getScorePrononciation())
-                .scoreFluidite(event.getScoreFluidite())
-                .scoreIntonation(event.getScoreIntonation())
-                .scoreLexique(event.getScoreLexique())
-                .scoreGrammaire(event.getScoreGrammaire())
-                .scoreCoherence(event.getScoreCoherence())
+                .scorePrononciation(event.getPrononciation())
+                .scoreFluidite(event.getFluidite())
+                .scoreIntonation(event.getIntonation())
+                .scoreLexique(event.getLexique())
+                .scoreGrammaire(event.getGrammaire())
+                .scoreCoherence(event.getCoherence())
                 .scoreGlobal(event.getScoreGlobal())
                 .build();
         historiqueRepo.save(hs);
@@ -277,12 +277,12 @@ public class ProgressionService {
     @Transactional
     public void validerAnalyse(AnalyseValideeEvent event) {
         historiqueRepo.findByAnalyseId(event.getAnalyseId()).ifPresent(hs -> {
-            hs.setScorePrononciation(event.getScorePrononciation());
-            hs.setScoreFluidite(event.getScoreFluidite());
-            hs.setScoreIntonation(event.getScoreIntonation());
-            hs.setScoreLexique(event.getScoreLexique());
-            hs.setScoreGrammaire(event.getScoreGrammaire());
-            hs.setScoreCoherence(event.getScoreCoherence());
+            hs.setScorePrononciation(event.getPrononciation());
+            hs.setScoreFluidite(event.getFluidite());
+            hs.setScoreIntonation(event.getIntonation());
+            hs.setScoreLexique(event.getLexique());
+            hs.setScoreGrammaire(event.getGrammaire());
+            hs.setScoreCoherence(event.getCoherence());
             hs.setScoreGlobal(event.getScoreGlobal());
             hs.setValideParFormateur(true);
             historiqueRepo.save(hs);

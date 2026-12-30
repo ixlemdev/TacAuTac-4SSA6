@@ -1,5 +1,6 @@
 package com.tacautac.progression;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tacautac.progression.client.ProfilFeignClient;
 import com.tacautac.progression.domain.enums.Langue;
 import com.tacautac.progression.domain.enums.NiveauCecrl;
@@ -11,12 +12,16 @@ import com.tacautac.progression.repository.AlerteRepository;
 import com.tacautac.progression.repository.HistoriqueScoreRepository;
 import com.tacautac.progression.repository.SuiviApprenantRepository;
 import com.tacautac.progression.service.ProgressionService;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.kafka.support.converter.StringJsonMessageConverter;
+import org.springframework.messaging.Message;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -44,11 +49,17 @@ class ProgressionServiceH2Test {
     @Autowired
     private AlerteRepository alerteRepo;
 
-    @MockBean
+    @Autowired
+    private StringJsonMessageConverter stringJsonMessageConverter;
+
+    @MockitoBean
     private ProfilFeignClient profilFeignClient;
 
-    @MockBean
+    @MockitoBean
     private ProgressionKafkaProducer kafkaProducer;
+
+    @MockitoBean
+    private JwtDecoder jwtDecoder;
 
     @BeforeEach
     void cleanDb() {
@@ -64,15 +75,15 @@ class ProgressionServiceH2Test {
                 .enregistrementId(101L)
                 .apprenantId("user-uuid-1")
                 .langue(Langue.FR)
-                .source(SourceScore.ENTRAINEMENT)
-                .niveauSujet(NiveauCecrl.B2)
+                .contexte(SourceScore.ENTRAINEMENT)
+                .niveau(NiveauCecrl.B2)
                 .date(LocalDateTime.now())
-                .scorePrononciation(75.0)
-                .scoreFluidite(72.0)
-                .scoreIntonation(70.0)
-                .scoreLexique(74.0)
-                .scoreGrammaire(71.0)
-                .scoreCoherence(73.0)
+                .prononciation(75.0)
+                .fluidite(72.0)
+                .intonation(70.0)
+                .lexique(74.0)
+                .grammaire(71.0)
+                .coherence(73.0)
                 .scoreGlobal(72.5)
                 .build();
 
@@ -83,6 +94,7 @@ class ProgressionServiceH2Test {
         assertThat(historique).hasSize(1);
         assertThat(historique.get(0).getEnregistrementId()).isEqualTo(101L);
         assertThat(historique.get(0).getNiveauSujet()).isEqualTo(NiveauCecrl.B2);
+        assertThat(historique.get(0).getSource()).isEqualTo(SourceScore.ENTRAINEMENT);
 
         SuiviApprenantDTO suivi = progressionService.getSuivi("user-uuid-1");
         assertThat(suivi.getNiveauEstime()).isEqualTo(NiveauCecrl.C1);
@@ -99,8 +111,8 @@ class ProgressionServiceH2Test {
                 .enregistrementId(102L)
                 .apprenantId("user-uuid-2")
                 .langue(Langue.EN)
-                .source(SourceScore.EXAMEN)
-                .niveauSujet(NiveauCecrl.B2)
+                .contexte(SourceScore.EXAMEN)
+                .niveau(NiveauCecrl.B2)
                 .scoreGlobal(60.0)
                 .build());
 
@@ -108,6 +120,7 @@ class ProgressionServiceH2Test {
                 .analyseId("an-002")
                 .enregistrementId(102L)
                 .apprenantId("user-uuid-2")
+                .prononciation(86.0)
                 .scoreGlobal(88.0)
                 .formateurId("formateur-1")
                 .build());
@@ -115,9 +128,47 @@ class ProgressionServiceH2Test {
         List<HistoriqueScoreDTO> hist = progressionService.getHistorique("user-uuid-2", null);
         assertThat(hist).hasSize(1);
         assertThat(hist.get(0).isValideParFormateur()).isTrue();
+        assertThat(hist.get(0).getScorePrononciation()).isEqualTo(86.0);
         assertThat(hist.get(0).getScoreGlobal()).isEqualTo(88.0);
         assertThat(progressionService.getSuivi("user-uuid-2").getNiveauEstime())
                 .isEqualTo(NiveauCecrl.C2);
+    }
+
+    @Test
+    void kafkaStringJsonConverter_deserialiseFormatMSIA() throws Exception {
+        String json = """
+                {
+                  "analyseId": "msia-json-1",
+                  "enregistrementId": 55,
+                  "apprenantId": "learner-msia",
+                  "langue": "FR",
+                  "contexte": "ENTRAINEMENT",
+                  "niveau": "B2",
+                  "prononciation": 78.5,
+                  "fluidite": 74.0,
+                  "intonation": 71.0,
+                  "lexique": 73.0,
+                  "grammaire": 70.0,
+                  "coherence": 76.0,
+                  "scoreGlobal": 73.8
+                }
+                """;
+        ConsumerRecord<String, String> record =
+                new ConsumerRecord<>("analyse.terminee", 0, 0L, "msia-json-1", json);
+        Message<?> converted =
+                stringJsonMessageConverter.toMessage(record, null, null, AnalyseResultatEvent.class);
+
+        assertThat(converted.getPayload()).isInstanceOf(AnalyseResultatEvent.class);
+        AnalyseResultatEvent evt = (AnalyseResultatEvent) converted.getPayload();
+        assertThat(evt.getContexte()).isEqualTo(SourceScore.ENTRAINEMENT);
+        assertThat(evt.getNiveau()).isEqualTo(NiveauCecrl.B2);
+        assertThat(evt.getPrononciation()).isEqualTo(78.5);
+        assertThat(evt.getFluidite()).isEqualTo(74.0);
+        assertThat(evt.getCoherence()).isEqualTo(76.0);
+
+        // vérifie aussi l'absence d'erreur sur ObjectMapper injecté
+        assertThat(stringJsonMessageConverter).isNotNull();
+        new ObjectMapper();
     }
 
     @Test
@@ -127,7 +178,7 @@ class ProgressionServiceH2Test {
                 .enregistrementId(103L)
                 .apprenantId("user-uuid-3")
                 .langue(Langue.FR)
-                .source(SourceScore.ENTRAINEMENT)
+                .contexte(SourceScore.ENTRAINEMENT)
                 .scoreGlobal(50.0)
                 .build());
 
@@ -156,7 +207,7 @@ class ProgressionServiceH2Test {
                 .analyseId("an-004")
                 .apprenantId("user-uuid-4")
                 .langue(Langue.FR)
-                .source(SourceScore.ENTRAINEMENT)
+                .contexte(SourceScore.ENTRAINEMENT)
                 .scoreGlobal(80.0)
                 .build());
 
@@ -174,16 +225,16 @@ class ProgressionServiceH2Test {
                 .analyseId("an-fr-1")
                 .apprenantId("a1")
                 .langue(Langue.FR)
-                .source(SourceScore.ENTRAINEMENT)
-                .scoreGlobal(75.0) // C1
+                .contexte(SourceScore.ENTRAINEMENT)
+                .scoreGlobal(75.0)
                 .build());
 
         progressionService.enregistrerAnalyse(AnalyseResultatEvent.builder()
                 .analyseId("an-en-1")
                 .apprenantId("a1")
                 .langue(Langue.EN)
-                .source(SourceScore.ENTRAINEMENT)
-                .scoreGlobal(45.0) // B1
+                .contexte(SourceScore.ENTRAINEMENT)
+                .scoreGlobal(45.0)
                 .build());
 
         NiveauProgressionResponse respFr = progressionService.getNiveauPourLangue("a1", Langue.FR);
@@ -206,14 +257,14 @@ class ProgressionServiceH2Test {
                 .analyseId("an-m-1")
                 .apprenantId("m1")
                 .langue(Langue.FR)
-                .source(SourceScore.ENTRAINEMENT)
-                .scorePrononciation(60.0)
-                .scoreFluidite(70.0)
-                .scoreIntonation(80.0)
-                .scoreLexique(65.0)
-                .scoreGrammaire(75.0)
-                .scoreCoherence(85.0)
-                .scoreGlobal(72.5) // C1 vs cible B2 => ecart = +1
+                .contexte(SourceScore.ENTRAINEMENT)
+                .prononciation(60.0)
+                .fluidite(70.0)
+                .intonation(80.0)
+                .lexique(65.0)
+                .grammaire(75.0)
+                .coherence(85.0)
+                .scoreGlobal(72.5)
                 .build());
 
         SuiviApprenantDTO dto = progressionService.getSuivi("m1", Langue.FR);
@@ -230,7 +281,7 @@ class ProgressionServiceH2Test {
                 .analyseId("an-b-1")
                 .apprenantId("b1")
                 .langue(Langue.FR)
-                .source(SourceScore.ENTRAINEMENT)
+                .contexte(SourceScore.ENTRAINEMENT)
                 .date(LocalDateTime.now().minusDays(2))
                 .scoreGlobal(80.0)
                 .build());
@@ -239,21 +290,19 @@ class ProgressionServiceH2Test {
                 .analyseId("an-b-2")
                 .apprenantId("b1")
                 .langue(Langue.FR)
-                .source(SourceScore.ENTRAINEMENT)
+                .contexte(SourceScore.ENTRAINEMENT)
                 .date(LocalDateTime.now().minusDays(1))
-                .scoreGlobal(60.0) // baisse de 20 pts (>= 15)
+                .scoreGlobal(60.0)
                 .build());
 
         List<AlerteDTO> alertesBaisse = progressionService.getAlertesApprenant("b1", false);
         assertThat(alertesBaisse).anyMatch(a -> a.getType() == TypeAlerte.BAISSE_SCORE);
 
-        // Filtrage période du/au
         List<HistoriqueScoreDTO> filtre = progressionService.getHistorique(
                 "b1", null, LocalDate.now().minusDays(1), LocalDate.now());
         assertThat(filtre).hasSize(1);
         assertThat(filtre.get(0).getAnalyseId()).isEqualTo("an-b-2");
 
-        // Simule 15 jours d'inactivité
         var suivi = suiviRepo.findByApprenantIdAndLangue("b1", Langue.FR).orElseThrow();
         suivi.setDerniereActivite(LocalDateTime.now().minusDays(15));
         suiviRepo.save(suivi);
@@ -270,7 +319,7 @@ class ProgressionServiceH2Test {
                 .analyseId("an-t-1")
                 .apprenantId("t1")
                 .langue(Langue.FR)
-                .source(SourceScore.ENTRAINEMENT)
+                .contexte(SourceScore.ENTRAINEMENT)
                 .date(LocalDateTime.now().minusDays(2))
                 .scoreGlobal(50.0)
                 .build());
@@ -278,9 +327,9 @@ class ProgressionServiceH2Test {
                 .analyseId("an-t-2")
                 .apprenantId("t1")
                 .langue(Langue.FR)
-                .source(SourceScore.ENTRAINEMENT)
+                .contexte(SourceScore.ENTRAINEMENT)
                 .date(LocalDateTime.now().minusDays(1))
-                .scoreGlobal(70.0) // +20 => HAUSSE
+                .scoreGlobal(70.0)
                 .build());
 
         when(profilFeignClient.getGroupeMembres(1L)).thenReturn(List.of(

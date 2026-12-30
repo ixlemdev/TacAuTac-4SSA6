@@ -118,7 +118,7 @@ Erreurs au format **ProblemDetail (RFC 7807)**.
 ### Événements Kafka (bus sur `:9092`)
 | Sens | Topic | Partenaires | Contenu principal |
 | :--- | :--- | :--- | :--- |
-| **Consommé** | `analyse.terminee` | MS-IA → MS5 | `analyseId`, `enregistrementId`, `apprenantId`, `langue`, `niveauSujet`, 6 scores, `scoreGlobal` |
+| **Consommé** | `analyse.terminee` | MS-IA → MS5 | `analyseId`, `enregistrementId`, `apprenantId`, `langue`, `contexte`, `niveau`, `prononciation`, `fluidite`, `intonation`, `lexique`, `grammaire`, `coherence`, `scoreGlobal` |
 | **Consommé** | `analyse.validee` | MS-IA → MS5 | `analyseId`, scores ajustés, `formateurId` |
 | **Consommé** | `examen.termine` | MS4 → MS5 | `examenId`, `apprenantId`, `langue`, `certification`, `noteEstimee`, `niveauAtteint` |
 | **Consommé** | `enregistrement.supprime` | MS3 → MS5 | `enregistrementId`, `analyseId?`, `apprenantId` (RGPD) |
