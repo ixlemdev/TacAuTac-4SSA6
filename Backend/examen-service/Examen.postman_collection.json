@@ -1,0 +1,269 @@
+{
+  "info": {
+    "name": "Tac au Tac • MS4 via Gateway",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "monologue",
+      "value": "101"
+    },
+    {
+      "key": "interaction",
+      "value": "102"
+    },
+    {
+      "key": "id",
+      "value": ""
+    },
+    {
+      "key": "code",
+      "value": ""
+    },
+    {
+      "key": "attestation",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Documentation",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/docs/examen",
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "Créer une épreuve",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/examens",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{learnerToken}}"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"certification\": \"DELF\",\n  \"langue\": \"FR\",\n  \"niveauVise\": \"B2\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 201) { pm.collectionVariables.set('id', pm.response.json().examen.id); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Mes épreuves",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/examens?page=0&size=10",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{learnerToken}}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Détail",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/examens/{{id}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{learnerToken}}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Passage",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/examens/{{id}}/statut",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{learnerToken}}"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"statut\": \"PASSAGE\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Associer les audios MS3",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/examens/{{id}}/statut",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{learnerToken}}"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"statut\": \"EN_ANALYSE\",\n  \"monologueId\": \"{{monologue}}\",\n  \"interactionId\": \"{{interaction}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Bilan",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/examens/{{id}}/bilan",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{learnerToken}}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Émettre (ADMIN)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/examens/{{id}}/attestation",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{adminToken}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 201) { const a=pm.response.json(); pm.collectionVariables.set('attestation',a.id); pm.collectionVariables.set('code',a.codeVerification); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PDF",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/attestations/{{attestation}}/pdf",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{learnerToken}}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Vérification publique",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/attestations/verifications/{{code}}",
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "Révoquer (ADMIN)",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/attestations/{{attestation}}/statut",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "type": "string",
+              "value": "{{adminToken}}"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"statut\": \"REVOQUEE\"\n}"
+        }
+      }
+    }
+  ]
+}
