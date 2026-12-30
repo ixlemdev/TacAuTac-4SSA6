@@ -1,0 +1,108 @@
+# ==============================================================================
+# MS5 · progression-service — Configuration Spring Cloud Config Server
+# Fichier : Backend/config-repo/progression-service.yml
+# Port attribué : 8085
+# Base embarquée : H2 (mode fichier) · ./data/tacautac_progression
+# ==============================================================================
+
+server:
+  port: 8085
+
+spring:
+  application:
+    name: progression-service
+
+  # --- Base de données H2 (mode fichier, persistée dans ./data/) ---
+  datasource:
+    url: jdbc:h2:file:${H2_DATA_DIR:./data}/tacautac_progression;MODE=MySQL;DB_CLOSE_DELAY=-1;AUTO_SERVER=TRUE
+    username: ${H2_USERNAME:sa}
+    password: ${H2_PASSWORD:}
+    driver-class-name: org.h2.Driver
+
+  h2:
+    console:
+      enabled: ${H2_CONSOLE_ENABLED:true}
+      path: /h2-console
+
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    show-sql: false
+
+  # --- Apache Kafka (Bus d'événements asynchrone) ---
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    consumer:
+      group-id: progression-groupe
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.tacautac.*"
+        spring.json.use.type.headers: false
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      retries: 3
+      properties:
+        enable.idempotence: true
+
+  # --- Sécurité OAuth2 / Keycloak (Validation JWT de la Gateway) ---
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/tacautac}
+
+# --- Topics Kafka MS5 (4 consommés, 2 produits) ---
+kafka:
+  topics:
+    analyse-terminee: analyse.terminee
+    analyse-validee: analyse.validee
+    examen-termine: examen.termine
+    enregistrement-supprime: enregistrement.supprime
+    niveau-estime-maj: niveau.estime.maj
+    alerte-creee: alerte.creee
+
+# --- Service Discovery Eureka ---
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URI:http://localhost:8761}/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${server.port}
+
+# --- Resilience4j : Circuit Breaker pour l'appel Feign vers MS1 ---
+resilience4j:
+  circuitbreaker:
+    instances:
+      profil-service:
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+        register-health-indicator: true
+  timelimiter:
+    instances:
+      profil-service:
+        timeout-duration: 3s
+
+# --- Documentation Swagger / OpenAPI ---
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+# --- Monitoring & Actuator ---
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,circuitbreakers

@@ -1,0 +1,25 @@
+# ==============================================================================
+# Profil test — Base de données H2 en mémoire pour les tests automatisés
+# ==============================================================================
+
+spring:
+  config:
+    import: ""
+  datasource:
+    url: jdbc:h2:mem:tacautac_progression_test;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;MODE=MySQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+    open-in-view: false
+  kafka:
+    listener:
+      auto-startup: false
+
+eureka:
+  client:
+    enabled: false

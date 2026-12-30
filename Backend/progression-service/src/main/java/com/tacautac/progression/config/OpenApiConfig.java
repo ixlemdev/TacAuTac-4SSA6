@@ -11,9 +11,8 @@ public class OpenApiConfig {
     @Bean
     public OpenAPI progressionOpenApi() {
         return new OpenAPI().info(new Info()
-                .title("MS5 progression-service - Tac au Tac")
-                .version("0.0.1")
+                .title("MS5 progression-service – Tac au Tac")
+                .version("1.0.0")
                 .description("Historique des scores, niveau CECRL estimé et alertes formateur."));
     }
-
 }
