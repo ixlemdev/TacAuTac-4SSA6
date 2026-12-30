@@ -1,8 +1,7 @@
-// modeDev = true : pas de Keycloak. L'intercepteur ajoute les en-têtes X-Utilisateur-*
-// lus par profil-service quand il tourne avec le profil Spring "dev".
-// apiUrl vide : les appels partent vers /api/... et le proxy d'Angular (proxy.conf.json)
-// les renvoie vers le backend, donc pas de problème CORS.
+// Toute l'application passe par la Gateway, avec le jeton Keycloak.
+// modeDev = true : sans Keycloak, avec la barre jaune et le proxy vers profil-service (apiUrl doit alors être vide).
 export const environment = {
-  modeDev: true,
-  apiUrl: '',
+  modeDev: false,
+  apiUrl: 'http://localhost:8080',
+  keycloak: { url: 'http://localhost:8180', realm: 'tacautac', clientId: 'tacautac-front' },
 };
