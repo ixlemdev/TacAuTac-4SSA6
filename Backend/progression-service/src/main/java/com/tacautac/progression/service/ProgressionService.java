@@ -374,6 +374,13 @@ public class ProgressionService {
         else if (moy >= 55) nouveauNiveau = NiveauCecrl.B2;
         else                nouveauNiveau = NiveauCecrl.B1;
 
+        // 92 sur un sujet B2 ne prouve pas un niveau C2 : au plus un niveau au-dessus du sujet le plus difficile
+        int plafond = recent.stream()
+                .filter(h -> h.getNiveauSujet() != null)
+                .mapToInt(h -> h.getNiveauSujet().ordinal() + 1)
+                .max().orElse(NiveauCecrl.C2.ordinal());
+        if (nouveauNiveau.ordinal() > plafond) nouveauNiveau = NiveauCecrl.values()[plafond];
+
         NiveauCecrl ancien = suivi.getNiveauEstime();
         if (!nouveauNiveau.equals(ancien)) {
             suivi.setNiveauEstime(nouveauNiveau);

@@ -131,7 +131,7 @@ class ProgressionServiceH2Test {
         assertThat(hist.get(0).getScorePrononciation()).isEqualTo(86.0);
         assertThat(hist.get(0).getScoreGlobal()).isEqualTo(88.0);
         assertThat(progressionService.getSuivi("user-uuid-2").getNiveauEstime())
-                .isEqualTo(NiveauCecrl.C2);
+                .isEqualTo(NiveauCecrl.C1);
     }
 
     @Test
