@@ -5,6 +5,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { messageErreur } from '../../core/message-erreur';
 import { LANGUES, NIVEAUX, NOM_LANGUE, Langue, NiveauCecrl, ProfilResponse } from '../../core/models';
 import { ProfilApiService } from '../../core/profil-api.service';
+import { UtilisateurDevService } from '../../core/utilisateur-dev.service';
 
 // Page "Mon profil" : GET /api/profils/me, POST /api/profils (1re connexion),
 // PUT /api/profils/{id} et PATCH /api/profils/{id}/consentement.
@@ -17,6 +18,7 @@ import { ProfilApiService } from '../../core/profil-api.service';
 export class MonProfil implements OnInit {
   private readonly api = inject(ProfilApiService);
   private readonly fb = inject(FormBuilder);
+  protected readonly moi = inject(UtilisateurDevService);
 
   protected readonly langues = LANGUES;
   protected readonly niveaux = NIVEAUX;
@@ -37,6 +39,11 @@ export class MonProfil implements OnInit {
   });
 
   ngOnInit(): void {
+    // l'administrateur n'apprend pas et n'a pas de groupe : aucun profil à créer
+    if (!this.moi.estApprenant() && !this.moi.estFormateur()) {
+      this.chargement.set(false);
+      return;
+    }
     this.charger();
   }
 
@@ -59,6 +66,7 @@ export class MonProfil implements OnInit {
     });
   }
 
+  // le formateur ne remplit pas le formulaire : MS1 exige une langue et un niveau, il reçoit les valeurs par défaut
   creer(): void {
     if (this.form.invalid) return;
     this.envoyer(this.api.creerProfil(this.corps()), 'Profil créé. Bienvenue !');
@@ -85,7 +93,7 @@ export class MonProfil implements OnInit {
     );
   }
 
-  initiales(p: ProfilResponse): string {
+  initiales(p: { prenom?: string; nom?: string }): string {
     return ((p.prenom?.[0] ?? '') + (p.nom?.[0] ?? '')).toUpperCase() || '?';
   }
 

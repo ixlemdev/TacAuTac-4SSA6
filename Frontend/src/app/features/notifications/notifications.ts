@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { Notification, Preferences, Rappel, TYPES_NOTIFICATION } from '../../core/modeles';
 import { NotificationsDirectService } from '../../core/notifications-direct.service';
+import { UtilisateurDevService } from '../../core/utilisateur-dev.service';
 import { Messages, PageBase } from '../../shared/page';
 
 const JOURS = [['MONDAY', 'Lun'], ['TUESDAY', 'Mar'], ['WEDNESDAY', 'Mer'], ['THURSDAY', 'Jeu'], ['FRIDAY', 'Ven'], ['SATURDAY', 'Sam'], ['SUNDAY', 'Dim']];
@@ -46,6 +47,7 @@ const JOURS = [['MONDAY', 'Lun'], ['TUESDAY', 'Mar'], ['WEDNESDAY', 'Mer'], ['TH
           <button class="btn" type="submit">Enregistrer</button>
         </form>
       }
+      @if (moi.estApprenant()) {
       <form class="carte" (ngSubmit)="regler()">
         <h2>Rappel d'entraînement</h2>
         <p>@for (j of jours; track j[0]) {
@@ -55,6 +57,7 @@ const JOURS = [['MONDAY', 'Lun'], ['TUESDAY', 'Mar'], ['WEDNESDAY', 'Mer'], ['TH
         <button class="btn" type="submit" [disabled]="!rappel.jours.length">Enregistrer</button>
         @if (existe()) { <button class="btn danger" type="button" (click)="retirer()">Supprimer le rappel</button> }
       </form>
+      }
     </div>
   `,
 })
@@ -62,7 +65,10 @@ export class Notifications extends PageBase implements OnInit {
   private readonly api = inject(ApiService);
   private readonly direct = inject(NotificationsDirectService);
   private readonly router = inject(Router);
-  protected readonly types = TYPES_NOTIFICATION;
+  protected readonly moi = inject(UtilisateurDevService);
+  // chacun ne voit que les notifications que son rôle peut recevoir
+  protected readonly types = TYPES_NOTIFICATION.filter((t) =>
+    t === 'MESSAGE_ADMIN' || (t === 'ALERTE_APPRENANT' ? this.moi.estFormateur() : this.moi.estApprenant()));
   protected readonly nomType: Record<string, string> = {
     FEEDBACK_PRET: 'Feedback prêt',
     ANALYSE_ECHOUEE: 'Analyse impossible',
@@ -90,6 +96,8 @@ export class Notifications extends PageBase implements OnInit {
   ngOnInit(): void {
     this.charger();
     this.faire(this.api.preferences(), (p) => this.preferences.set(p));
+    // MS6 réserve le rappel d'entraînement aux apprenants (403 sinon)
+    if (!this.moi.estApprenant()) return;
     this.faire(this.api.rappel(), (r) => {
       this.existe.set(!!r);
       if (r) this.rappel = { jours: r.jours, heure: r.heure.slice(0, 5), actif: r.actif };

@@ -23,6 +23,7 @@ export const UTILISATEURS_EXEMPLE: UtilisateurDev[] = [
 export class UtilisateurDevService {
   readonly utilisateur = signal<UtilisateurDev>(this.lire());
 
+  readonly estApprenant = computed(() => this.utilisateur().roles.includes('APPRENANT'));
   readonly estAdmin = computed(() => this.utilisateur().roles.includes('ADMIN'));
   readonly estFormateur = computed(() => this.utilisateur().roles.includes('FORMATEUR'));
 
