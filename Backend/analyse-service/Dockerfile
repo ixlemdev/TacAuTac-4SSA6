@@ -8,7 +8,7 @@ ENV HF_HOME=/modeles FASTEMBED_CACHE_PATH=/modeles/fastembed
 ARG WHISPER_MODEL=base
 ENV WHISPER_MODEL=$WHISPER_MODEL
 RUN python -c "import os; from faster_whisper import WhisperModel; WhisperModel(os.environ['WHISPER_MODEL'], device='cpu', compute_type='int8')" \
- && python -c "from fastembed import TextEmbedding; TextEmbedding('sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2')"
+ && python -c "from fastembed.rerank.cross_encoder import TextCrossEncoder; TextCrossEncoder('BAAI/bge-reranker-v2-m3-int8')"
 ENV HF_HUB_OFFLINE=1
 
 COPY app ./app

@@ -15,7 +15,7 @@
 | Intonation | variation de la hauteur de la voix, en demi-tons : près de 0, la voix est monotone |
 | Lexique | variété des mots et part de mots peu courants (**wordfreq**) |
 | Grammaire | erreurs trouvées par **LanguageTool**, dans notre propre conteneur |
-| Cohérence | ressemblance de sens entre la consigne et la réponse (modèle **MiniLM** multilingue) et mots de liaison |
+| Cohérence | la réponse traite-t-elle la consigne ? (modèle **bge-reranker** multilingue, qui lit les deux ensemble) et mots de liaison |
 
 4. Il enregistre le résultat et publie `analyse.terminee`, lu par MS3, MS4, MS5 et MS6.
 
@@ -40,6 +40,11 @@ Tests des calculs :
 docker build -t essai-ia .
 docker run --rm -v "$PWD/tests":/srv/tests essai-ia sh -c "pip install -q pytest && python -m pytest tests"
 ```
+
+## Deux règles comme à un vrai examen
+
+- **Trop court** : moins de 10 secondes ou de 20 mots de parole, l'audio n'est pas noté (`analyse.echouee`, avec la raison).
+- **Hors sujet** : la note globale est limitée à 40, même si la voix est parfaite. Le formateur peut lever cette limite en remontant la cohérence.
 
 ## Limites
 

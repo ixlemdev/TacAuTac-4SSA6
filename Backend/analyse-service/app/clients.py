@@ -42,9 +42,12 @@ async def jeton_de_service() -> str:
 
 
 async def appeler(service: str, chemin: str, jeton: str | None = None, **parametres) -> httpx.Response:
-    jeton = jeton or await jeton_de_service()
-    reponse = await http.get(await adresse(service) + chemin, params=parametres,
-                             headers={"Authorization": f"Bearer {jeton}"})
+    url = await adresse(service) + chemin
+    reponse = await http.get(url, params=parametres, headers={"Authorization": f"Bearer {jeton or await jeton_de_service()}"})
+    if reponse.status_code == 401 and jeton is None:
+        # Keycloak a redemarre avec de nouvelles cles : redemander un jeton, une seule fois
+        _jeton["expire"] = 0.0
+        reponse = await http.get(url, params=parametres, headers={"Authorization": f"Bearer {await jeton_de_service()}"})
     reponse.raise_for_status()
     return reponse
 

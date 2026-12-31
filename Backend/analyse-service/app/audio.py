@@ -6,6 +6,7 @@ import numpy as np
 from faster_whisper import WhisperModel, decode_audio
 
 from app.config import WHISPER_MODEL
+from app.notation import DUREE_MIN_SEC, MOTS_MIN
 
 FREQUENCE = 16000
 HESITATIONS = {"euh", "heu", "hum", "hmm", "ben", "bah", "uh", "um", "er", "erm"}
@@ -41,13 +42,17 @@ def ecouter_audio(contenu: bytes, langue: str) -> dict:
     )
     segments = list(segments)
     mots = regrouper([mot for segment in segments for mot in segment.words or []])
-    if len(mots) < 5:
-        raise AnalyseImpossible("aucune parole reconnue, ou réponse trop courte")
+    if not mots:
+        raise AnalyseImpossible("aucune parole reconnue")
+    debit = mesurer_debit(mots)
+    if len(mots) < MOTS_MIN or debit["dureeParoleSec"] < DUREE_MIN_SEC:
+        raise AnalyseImpossible(f"réponse trop courte ({len(mots)} mots en {round(debit['dureeParoleSec'])} s) : "
+                                f"il faut au moins {MOTS_MIN} mots et {DUREE_MIN_SEC} secondes de parole")
     return {
         "transcription": " ".join(segment.text.strip() for segment in segments),
         "mots": mots,
         "variationVoix": variation_voix(signal),
-        **mesurer_debit(mots),
+        **debit,
     }
 
 

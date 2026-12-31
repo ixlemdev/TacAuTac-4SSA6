@@ -5,7 +5,7 @@ from pymongo import ReturnDocument
 from app import messagerie
 from app.base import analyses, maintenant, trouver
 from app.modeles import Analyse, DemandeValidation, Probleme
-from app.notation import CRITERES, finaliser
+from app.notation import CRITERES, SEUIL_SUJET, finaliser
 from app.securite import Utilisateur, utilisateur
 
 
@@ -57,9 +57,11 @@ async def valider(analyse_id: str, demande: DemandeValidation, moi: Utilisateur 
     # les scores de l'IA restent dans "scores" : on voit ce que le formateur a change
     ajustes = {critere: document["scores"][critere] if getattr(demande, critere) is None else getattr(demande, critere)
                for critere in CRITERES}
+    # le formateur leve le "hors sujet" en remontant la coherence
+    hors_sujet = document.get("horsSujet", False) and (ajustes["coherence"] or 0) < SEUIL_SUJET
     validation = {
         "formateurId": moi.id,
-        "scoresAjustes": finaliser(ajustes, document["niveau"]),
+        "scoresAjustes": finaliser(ajustes, document["niveau"], hors_sujet),
         "commentaire": demande.commentaire,
         "dateValidation": maintenant(),
     }

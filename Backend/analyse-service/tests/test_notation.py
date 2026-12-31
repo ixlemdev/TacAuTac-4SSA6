@@ -3,8 +3,8 @@ import numpy as np
 
 from app.audio import mesurer_debit, variation_voix
 from app.feedback import rediger
-from app.notation import (finaliser, score_coherence, score_fluidite, score_grammaire, score_intonation,
-                          score_lexique, score_prononciation)
+from app.notation import (SEUIL_SUJET, finaliser, score_coherence, score_fluidite, score_grammaire, score_intonation,
+                          score_lexique, score_prononciation, score_sujet)
 
 RICHE = ("Le télétravail présente beaucoup d'avantages. D'abord, on gagne du temps car on évite les transports. "
          "Cependant, il existe des inconvénients : la solitude et la difficulté de garder le lien avec ses collègues. "
@@ -17,10 +17,16 @@ def test_vocabulaire_riche_mieux_note_que_pauvre():
 
 
 def test_hors_sujet_mal_note():
-    assert score_coherence(0.72, RICHE, "FR") > 80
-    # un sujet voisin (teletravail au lieu des reseaux sociaux) ressemble un peu : 0.38
-    assert score_coherence(0.38, RICHE, "FR") < 50
-    assert score_coherence(0.0, RICHE, "FR") == 0
+    # notes du modele mesurees : sur le sujet, puis la meme reponse pour un autre sujet
+    assert score_coherence(score_sujet(6.7), RICHE, "FR") > 80
+    assert score_sujet(-10.9) < SEUIL_SUJET < score_sujet(-8.8)
+
+
+def test_hors_sujet_plafonne_la_note():
+    scores = {"prononciation": 98, "fluidite": 100, "intonation": 78, "lexique": 79, "grammaire": 100, "coherence": 0}
+    assert finaliser(dict(scores), "B2")["global"] > 70
+    plafonne = finaliser(dict(scores), "B2", hors_sujet=True)
+    assert plafonne["global"] == 40 and plafonne["niveauEstime"] == "B1"
 
 
 def test_chaque_erreur_de_grammaire_coute_des_points():
@@ -64,7 +70,12 @@ def test_critere_non_evalue_ignore_dans_la_moyenne():
     assert scores["global"] == 80
     assert scores["niveauEstime"] == "C1"
     texte = rediger(scores, [], {"motsParMinute": 120, "nbPauses": 1})["texteRedige"]
-    assert "coherence" in texte
+    assert "cohérence" in texte
+
+
+def test_un_critere_faible_empeche_le_niveau_superieur():
+    scores = {"prononciation": 98, "fluidite": 100, "intonation": 78, "lexique": 80, "grammaire": 100, "coherence": 62}
+    assert finaliser(scores, "B2")["niveauEstime"] == "B2"
 
 
 def test_niveau_reste_entre_b1_et_c2():

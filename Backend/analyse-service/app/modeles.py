@@ -71,6 +71,7 @@ class Analyse(BaseModel):
     nbHesitations: int | None = None
     variationVoix: float | None = None
     scores: Scores | None = None
+    horsSujet: bool = False
     mots: list[Mot] = []
     erreurs: list[Erreur] = []
     feedback: Feedback | None = None

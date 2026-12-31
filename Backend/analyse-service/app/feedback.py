@@ -20,13 +20,15 @@ NOMS = {"prononciation": "prononciation", "fluidite": "fluidité", "intonation":
         "lexique": "vocabulaire", "grammaire": "grammaire", "coherence": "cohérence"}
 
 
-def rediger(scores: dict, erreurs: list[dict], ecoute: dict) -> dict:
+def rediger(scores: dict, erreurs: list[dict], ecoute: dict, hors_sujet: bool = False) -> dict:
     forts = [CONSEILS[critere][0] for critere in CRITERES if scores[critere] is not None and scores[critere] >= 70]
     # le critere le plus faible en premier
     faibles = sorted((critere for critere in CRITERES if scores[critere] is not None and scores[critere] < 70),
                      key=lambda critere: scores[critere])
     texte = (f"Score global : {scores['global']}/100, niveau estimé {scores['niveauEstime']}. "
              f"Tu as parlé à {round(ecoute['motsParMinute'])} mots par minute, avec {ecoute['nbPauses']} longue(s) pause(s). ")
+    if hors_sujet:
+        texte = "Hors sujet : ta réponse ne parle pas du sujet demandé, la note est limitée à 40. " + texte
     texte += f"Ta priorité : {NOMS[faibles[0]]}." if faibles else "Continue ainsi, tous les critères sont bons."
     non_evalues = [critere for critere in CRITERES if scores[critere] is None]
     if non_evalues:

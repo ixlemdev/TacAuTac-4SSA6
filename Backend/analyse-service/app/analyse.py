@@ -2,26 +2,27 @@
 import asyncio
 
 import httpx
-import numpy as np
-from fastembed import TextEmbedding
+from fastembed.rerank.cross_encoder import TextCrossEncoder
 
 from app import audio, clients, notation
 from app.feedback import rediger
 
-_sens: TextEmbedding | None = None
+_lecteur: TextCrossEncoder | None = None
+
+
+MODELE_SUJET = "BAAI/bge-reranker-v2-m3-int8"
 
 
 def charger_modeles():
     """Fait une seule fois, au demarrage du service."""
-    global _sens
+    global _lecteur
     audio.charger_whisper()
-    _sens = TextEmbedding("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+    _lecteur = TextCrossEncoder(MODELE_SUJET, threads=2)
 
 
-def ressemblance(texte1: str, texte2: str) -> float:
-    """Compare le sens de deux textes : pres de 1 = meme sujet, pres de 0 = rien a voir."""
-    a, b = _sens.embed([texte1, texte2])
-    return float(np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b)))
+def pertinence(consigne: str, reponse: str) -> float:
+    """Le modele lit la consigne et la reponse ensemble : plus la note est haute, plus la reponse traite le sujet."""
+    return float(next(iter(_lecteur.rerank(consigne, [reponse]))))
 
 
 async def analyser(demande: dict) -> dict:
@@ -52,14 +53,16 @@ async def analyser(demande: dict) -> dict:
         print("LanguageTool indisponible, grammaire non evaluee :", repr(erreur))
 
     # 5. le rapport avec la consigne : sans MS2, le critere reste "non evalue"
+    hors_sujet = False
     try:
         consigne = await clients.lire_consigne(demande["sujetId"])
-        proche = await asyncio.to_thread(ressemblance, consigne, texte)
-        scores["coherence"] = notation.score_coherence(proche, texte, langue)
+        sujet = notation.score_sujet(await asyncio.to_thread(pertinence, consigne, texte))
+        hors_sujet = sujet < notation.SEUIL_SUJET
+        scores["coherence"] = notation.score_coherence(sujet, texte, langue)
     except httpx.HTTPError as erreur:
         print("contenu-service indisponible, coherence non evaluee :", repr(erreur))
 
-    scores = notation.finaliser(scores, niveau)
+    scores = notation.finaliser(scores, niveau, hors_sujet)
     return {
         "transcription": texte,
         "motsParMinute": ecoute["motsParMinute"],
@@ -67,7 +70,8 @@ async def analyser(demande: dict) -> dict:
         "nbHesitations": ecoute["nbHesitations"],
         "variationVoix": ecoute["variationVoix"],
         "scores": scores,
+        "horsSujet": hors_sujet,
         "mots": ecoute["mots"],
         "erreurs": erreurs,
-        "feedback": rediger(scores, erreurs, ecoute),
+        "feedback": rediger(scores, erreurs, ecoute, hors_sujet),
     }
