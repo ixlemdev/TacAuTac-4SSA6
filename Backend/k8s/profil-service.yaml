@@ -1,0 +1,48 @@
+# MS1 : profils, groupes, etablissements (Nada)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: profil-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: profil-service }
+  template:
+    metadata:
+      labels: { app: profil-service }
+    spec:
+      enableServiceLinks: false
+      initContainers:
+        - name: attendre
+          image: busybox:1.37
+          command: [sh, -c, "until nc -z mysql 3306 && nc -z kafka 9092 && nc -z keycloak 8080 && nc -z eureka-server 8761; do sleep 2; done"]
+      containers:
+        - name: profil-service
+          image: tacautac/profil-service:1.0
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8081 }]
+          envFrom:
+            - configMapRef: { name: reglages-communs }
+          env:
+            - { name: EUREKA_INSTANCE_HOSTNAME, value: "profil-service" }
+            - { name: DB_HOST, value: "mysql" }
+            - { name: DB_USERNAME, value: "profil_user" }
+            - { name: DB_PASSWORD, valueFrom: { secretKeyRef: { name: mots-de-passe, key: profil-db } } }
+          # avant l'arret : 5 s pour que plus personne ne lui envoie de demande
+          lifecycle: { preStop: { sleep: { seconds: 5 } } }
+          # pret = il peut recevoir des demandes ; vivant = sinon Kubernetes le relance
+          startupProbe: { httpGet: { path: /actuator/health, port: 8081 }, periodSeconds: 5, timeoutSeconds: 5, failureThreshold: 60 }
+          readinessProbe: { httpGet: { path: /actuator/health, port: 8081 }, periodSeconds: 10, timeoutSeconds: 5 }
+          livenessProbe: { tcpSocket: { port: 8081 }, periodSeconds: 10, failureThreshold: 3 }
+          resources:
+            requests: { memory: 250Mi, cpu: 50m }
+            limits: { memory: 450Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: profil-service
+spec:
+  selector: { app: profil-service }
+  ports:
+    - { name: http, port: 8081, targetPort: 8081 }

@@ -1,0 +1,60 @@
+# Keycloak : comptes, roles et jetons
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keycloak
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: keycloak }
+  template:
+    metadata:
+      labels: { app: keycloak }
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: keycloak
+          image: quay.io/keycloak/keycloak:26.8.4
+          imagePullPolicy: IfNotPresent
+          args: [start-dev, --import-realm]
+          ports: [{ containerPort: 8080 }]
+          env:
+            - { name: JAVA_OPTS_KC_HEAP, value: "-Xms128m -Xmx384m" }
+            - { name: KC_BOOTSTRAP_ADMIN_USERNAME, value: "admin" }
+            - { name: KC_BOOTSTRAP_ADMIN_PASSWORD, valueFrom: { secretKeyRef: { name: mots-de-passe, key: keycloak-admin } } }
+            - { name: KC_HOSTNAME, value: "http://localhost:8180" }
+            - { name: KC_HOSTNAME_BACKCHANNEL_DYNAMIC, value: "true" }
+          # pret = il peut recevoir des demandes ; vivant = sinon Kubernetes le relance
+          startupProbe: { tcpSocket: { port: 8080 }, periodSeconds: 5, timeoutSeconds: 5, failureThreshold: 60 }
+          readinessProbe: { tcpSocket: { port: 8080 }, periodSeconds: 10, timeoutSeconds: 5 }
+          livenessProbe: { tcpSocket: { port: 8080 }, periodSeconds: 10, failureThreshold: 3 }
+          resources:
+            requests: { memory: 450Mi, cpu: 50m }
+            limits: { memory: 800Mi }
+          volumeMounts:
+            - { name: realm, mountPath: /opt/keycloak/data/import }
+      volumes:
+        # le realm exporte du dossier keycloak, copie par kustomization.yaml
+        - name: realm
+          configMap: { name: keycloak-realm }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak
+spec:
+  selector: { app: keycloak }
+  ports:
+    - { name: http, port: 8080, targetPort: 8080 }
+---
+# le navigateur passe par localhost:8180, les services par keycloak:8080
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak-externe
+spec:
+  # LoadBalancer : visible depuis le Mac, sur localhost
+  type: LoadBalancer
+  selector: { app: keycloak }
+  ports:
+    - { name: http, port: 8180, targetPort: 8080 }
