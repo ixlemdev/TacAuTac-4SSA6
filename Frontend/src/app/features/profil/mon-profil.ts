@@ -39,8 +39,8 @@ export class MonProfil implements OnInit {
   });
 
   ngOnInit(): void {
-    // l'administrateur n'apprend pas et n'a pas de groupe : aucun profil à créer
-    if (!this.moi.estApprenant() && !this.moi.estFormateur()) {
+    // seul l'apprenant a un profil à remplir : les autres voient les informations de leur compte
+    if (!this.moi.estApprenant()) {
       this.chargement.set(false);
       return;
     }
@@ -66,7 +66,6 @@ export class MonProfil implements OnInit {
     });
   }
 
-  // le formateur ne remplit pas le formulaire : MS1 exige une langue et un niveau, il reçoit les valeurs par défaut
   creer(): void {
     if (this.form.invalid) return;
     this.envoyer(this.api.creerProfil(this.corps()), 'Profil créé. Bienvenue !');

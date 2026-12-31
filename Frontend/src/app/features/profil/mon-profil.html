@@ -22,13 +22,6 @@
     </div>
     <span class="badge">{{ moi.utilisateur().roles[0] }}</span>
   </div>
-  @if (pasDeProfil()) {
-    <div class="carte bienvenue">
-      <h2>Crée ton profil de formateur</h2>
-      <p class="sous-titre">L'administrateur pourra ensuite te choisir comme formateur d'un groupe.</p>
-      <button class="btn" type="button" (click)="creer()" [disabled]="enCours()">Créer mon profil</button>
-    </div>
-  }
 } @else if (pasDeProfil()) {
   <!-- Première connexion : POST /api/profils -->
   <div class="carte bienvenue">

@@ -2,6 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { environment } from '../environments/environment';
 import { RoleMetier } from './core/models';
+import { ProfilApiService } from './core/profil-api.service';
 import { NotificationsDirectService } from './core/notifications-direct.service';
 import { SessionService } from './core/session.service';
 import { UtilisateurDevService } from './core/utilisateur-dev.service';
@@ -37,7 +38,24 @@ export class App {
     MENU.filter((m) => m.roles.some((r) => this.utilisateurs.utilisateur().roles.includes(r))),
   );
 
+  private readonly profils = inject(ProfilApiService);
+
   constructor() {
     void this.direct.ecouter();
+    if (this.utilisateurs.estFormateur() && !this.utilisateurs.estApprenant()) this.preparerFormateur();
+  }
+
+  // Première connexion d'un formateur : sa fiche est créée dans MS1 sans rien lui demander,
+  // pour que l'administrateur puisse le choisir dans un groupe. MS1 exige une langue et un
+  // niveau : on envoie des valeurs par défaut, elles ne servent pas pour un formateur.
+  private preparerFormateur(): void {
+    this.profils.moi().subscribe({
+      error: (e) => {
+        if (e.status !== 404) return;
+        this.profils
+          .creerProfil({ langueCible: 'EN', niveauCible: 'B2', certificationVisee: null })
+          .subscribe({ error: (err) => console.error('Fiche du formateur non créée', err) });
+      },
+    });
   }
 }
