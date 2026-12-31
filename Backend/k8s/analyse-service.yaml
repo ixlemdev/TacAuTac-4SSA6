@@ -36,7 +36,7 @@ spec:
           livenessProbe: { tcpSocket: { port: 8087 }, periodSeconds: 10, failureThreshold: 3 }
           resources:
             requests: { memory: 700Mi, cpu: 50m }
-            limits: { memory: 1500Mi }
+            limits: { memory: 1900Mi }
 ---
 apiVersion: v1
 kind: Service

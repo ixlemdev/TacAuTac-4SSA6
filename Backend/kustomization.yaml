@@ -31,3 +31,7 @@ configMapGenerator:
   - name: keycloak-realm
     files:
       - keycloak/tacautac-realm.json
+  - name: keycloak-theme
+    files:
+      - keycloak-theme/tacautac/login/theme.properties
+      - keycloak-theme/tacautac/login/resources/css/tacautac.css

@@ -33,10 +33,18 @@ spec:
             limits: { memory: 800Mi }
           volumeMounts:
             - { name: realm, mountPath: /opt/keycloak/data/import }
+            - { name: theme, mountPath: /opt/keycloak/themes/tacautac/login }
       volumes:
         # le realm exporte du dossier keycloak, copie par kustomization.yaml
         - name: realm
           configMap: { name: keycloak-realm }
+        # couleurs de la page de connexion
+        - name: theme
+          configMap:
+            name: keycloak-theme
+            items:
+              - { key: theme.properties, path: theme.properties }
+              - { key: tacautac.css, path: resources/css/tacautac.css }
 ---
 apiVersion: v1
 kind: Service

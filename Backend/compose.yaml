@@ -98,6 +98,7 @@ services:
     volumes:
       # realm exporte : roles, clients et comptes de test
       - ./keycloak:/opt/keycloak/data/import:ro
+      - ./keycloak-theme/tacautac:/opt/keycloak/themes/tacautac:ro
     healthcheck:
       <<: *verification
       test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/8080"]
@@ -279,7 +280,7 @@ services:
   analyse-service:
     build: ./analyse-service
     image: ${DOCKER_USER:-tacautac}/analyse-service:1.0
-    mem_limit: 1500m
+    mem_limit: 1900m
     restart: on-failure
     depends_on:
       mongodb: { condition: service_healthy }

@@ -1,5 +1,10 @@
 {
   "realm": "tacautac",
+  "displayName": "Tac au Tac",
+  "loginTheme": "tacautac",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["fr"],
+  "defaultLocale": "fr",
   "enabled": true,
   "sslRequired": "external",
   "roles": {
