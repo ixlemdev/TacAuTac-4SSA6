@@ -184,7 +184,7 @@ Atelier n°6 « Implémentation API Gateway », réalisé par l'équipe : Nada M
 
 - Routes chargées : http://localhost:8080/actuator/gateway/routes (jeton `ADMIN`, ou profil `dev`)
 - Sécurité : la Gateway vérifie le jeton Keycloak (realm `tacautac`) et le transmet au service ; sans jeton, elle répond 401. Avec le profil Spring `dev`, aucun jeton n'est demandé
-- Configuration statique (adresse écrite en dur, Partie 2) puis dynamique avec Eureka (`lb://`, Partie 3) : voir l'historique git de la branche `atelier/gateway`.
+- Configuration statique (adresse écrite en dur, Partie 2) puis dynamique avec Eureka (`lb://`, Partie 3) : voir les commits `ed1dca5` (routes statiques) et `9b359d9` (routes dynamiques).
 
 **Question 2.b : algorithme de load balancing par défaut.** Avec deux instances de `seance-service` (8083 et 8093), les logs de la Gateway montrent pour 10 requêtes : 8083, 8093, 8083, 8093… Chaque instance est choisie à tour de rôle : c'est **Round Robin** (`RoundRobinLoadBalancer`), la stratégie par défaut de Spring Cloud LoadBalancer. Extrait : [gateway-round-robin.txt](Documentation/captures/gateway-round-robin.txt).
 
