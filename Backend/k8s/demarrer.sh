@@ -28,8 +28,14 @@ for image in $(kubectl kustomize . | awk '/image:/ {print $NF}' | sort -u); do
 done
 
 echo "4. Lancer l'application"
+deja_la=$(kubectl -n tacautac get deployments -o wide --no-headers 2>/dev/null | awk '/tacautac\// {print $1}')
 kubectl apply -k .
 kubectl -n tacautac rollout status deployment --timeout=600s
+# les images gardent le meme numero (1.0) : Kubernetes ne voit pas qu'elles ont change, on relance donc nos services un par un
+for service in $deja_la; do
+  kubectl -n tacautac rollout restart deployment "$service"
+  kubectl -n tacautac rollout status deployment "$service" --timeout=300s | tail -1
+done
 kubectl -n tacautac get pods
 echo
 echo "Application : http://localhost:4200    Eureka : http://localhost:8761"
