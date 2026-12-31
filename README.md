@@ -98,7 +98,7 @@ Les microservices, les bases et Kafka ne publient aucun port : on passe toujours
 | 3 | formateur | Sujets, Parcours | MS2 : une consigne, puis un exercice sur un critère |
 | 4 | apprenant | Mon profil | il accepte l'enregistrement de sa voix, sinon MS3 répond 403 |
 | 5 | apprenant | S'entraîner | MS3 demande le profil à MS1 et le sujet à MS2 (OpenFeign), garde l'audio, envoie `audio.recu` (Kafka) |
-| 6 | | | MS-IA écoute l'audio, le note et envoie `analyse.terminee` à MS3, MS4, MS5 et MS6 |
+| 6 | | | MS-IA écoute l'audio, le note (refus sous 10 secondes, 40 au plus si c'est hors sujet) et envoie `analyse.terminee` à MS3, MS4, MS5 et MS6 |
 | 7 | apprenant | Résultat | MS6 le prévient en direct ; il lit ses six notes et ses erreurs |
 | 8 | formateur | Suivi des groupes | il écoute, corrige la note ; `analyse.validee` met à jour MS3, MS4 et MS5 |
 | 9 | apprenant | Examen blanc | MS4 : deux prises de parole, une note sur 25 |
@@ -112,7 +112,7 @@ Les microservices, les bases et Kafka ne publient aucun port : on passe toujours
 | --- | --- |
 | ![Suivi](Documentation/captures/front-suivi.png) | ![Examen](Documentation/captures/front-examen-resultat.png) |
 
-**Tester tout le scénario** : collection Postman [Scenario_complet](Documentation/postman/Scenario_complet.postman_collection.json), 35 requêtes par la Gateway. Dans Postman, choisir `reponse-teletravail.wav` dans les trois dépôts d'audio (onglet **Body**). En ligne de commande :
+**Tester tout le scénario** : collection Postman [Scenario_complet](Documentation/postman/Scenario_complet.postman_collection.json), 36 requêtes par la Gateway. Dans Postman, choisir `reponse-teletravail.wav` dans les trois dépôts d'audio (onglet **Body**). En ligne de commande :
 
 ```bash
 cd Documentation/postman
@@ -120,6 +120,8 @@ docker run --rm --network host -v "$PWD":/etc/newman:ro postman/newman:6-alpine 
 ```
 
 ![Résultat du scénario](Documentation/captures/scenario-newman.png)
+
+Des voix prêtes à envoyer sont dans [`Documentation/audios-demo`](Documentation/audios-demo) : une ou deux par sujet, une hors sujet et une trop courte. Elles sont créées par la synthèse vocale de macOS.
 
 **Quand un service est arrêté**
 
@@ -331,6 +333,7 @@ L'énoncé utilise RabbitMQ. Nous appliquons le même principe avec Kafka, le bu
 | `examen.termine` | `examen-service` | MS5, MS6 | une épreuve est notée |
 | `niveau.estime.maj` | `progression-service` | MS1, MS6 | le niveau estimé a changé |
 | `alerte.creee` | `progression-service` | MS6 | un apprenant est en difficulté, ou a atteint son niveau |
+| `sujet.cree`, `sujet.archive` | `contenu-service` | personne pour l'instant | un sujet est créé ou archivé |
 | `audio.recu.DLT` | `analyse-service` | personne | l'analyse a échoué 3 fois, le message est mis de côté |
 
 Les messages sont en JSON simple, lisible en Java comme en Python. Ils contiennent l'identifiant de l'enregistrement, jamais le fichier audio.

@@ -514,6 +514,39 @@
               ]
             }
           }
+        },
+        {
+          "name": "Fermer les seances restees ouvertes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.response.json().content.filter(s => s.statut !== 'TERMINEE').forEach(s => pm.sendRequest({",
+                  "  url: pm.collectionVariables.get('gateway') + '/api/seances/' + s.id + '/statut', method: 'PATCH',",
+                  "  header: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pm.collectionVariables.get('jeton_apprenant1') },",
+                  "  body: { mode: 'raw', raw: JSON.stringify({ statut: 'TERMINEE' }) } }, () => {}));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/seances?size=100",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jeton_apprenant1}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
         }
       ]
     },
@@ -918,7 +951,7 @@
       "name": "5. Examen blanc et attestation (MS4)",
       "item": [
         {
-          "name": "Inscription : MS4 tire un sujet chez MS2",
+          "name": "Inscription : MS4 tire un sujet chez MS2 (repete jusqu'au teletravail)",
           "event": [
             {
               "listen": "test",
@@ -927,7 +960,9 @@
                 "exec": [
                   "pm.test('statut 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
                   "pm.collectionVariables.set('examen', pm.response.json().examen.id);",
-                  "pm.collectionVariables.set('sujetExamen', pm.response.json().examen.sujetId);"
+                  "pm.collectionVariables.set('sujetExamen', pm.response.json().examen.sujetId);",
+                  "// le sujet est tire au hasard : on recommence jusqu'au teletravail, le sujet de l'audio",
+                  "if (!pm.response.json().sujet.titre.includes('télétravail')) pm.execution.setNextRequest(pm.info.requestName);"
                 ]
               }
             }
