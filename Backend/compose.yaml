@@ -13,7 +13,10 @@ x-environnement: &environnement
   KAFKA_BOOTSTRAP: kafka:9092
   KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/tacautac/protocol/openid-connect/certs
   KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/tacautac/protocol/openid-connect/token
-  JAVA_TOOL_OPTIONS: -Xmx192m -XX:+UseSerialGC
+  # sans ces limites, Java prevoit des threads et de la memoire pour tous les processeurs de la machine,
+  # et le conteneur est tue des qu'il depasse mem_limit
+  JAVA_TOOL_OPTIONS: -Xmx192m -XX:+UseSerialGC -XX:ActiveProcessorCount=2 -XX:MaxDirectMemorySize=48m
+  MALLOC_ARENA_MAX: 2
   # un conteneur est a l'heure UTC par defaut : les dates et les rappels auraient une heure de retard
   TZ: Africa/Tunis
   # par defaut, un service arrete ou redemarre met plus d'une minute a etre remarque ; ici, quelques secondes
@@ -121,7 +124,8 @@ services:
     ports:
       - "127.0.0.1:8761:8761"
     environment:
-      JAVA_TOOL_OPTIONS: -Xmx160m -XX:+UseSerialGC
+      JAVA_TOOL_OPTIONS: -Xmx160m -XX:+UseSerialGC -XX:ActiveProcessorCount=2
+      MALLOC_ARENA_MAX: 2
       EUREKA_SERVER_RESPONSECACHEUPDATEINTERVALMS: 3000
       EUREKA_SERVER_EVICTIONINTERVALTIMERINMS: 5000
       EUREKA_SERVER_ENABLESELFPRESERVATION: "false"
@@ -133,7 +137,7 @@ services:
   api-gateway:
     build: ./api-gateway
     image: ${DOCKER_USER:-tacautac}/api-gateway:1.0
-    mem_limit: 450m
+    mem_limit: 550m
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
@@ -314,7 +318,7 @@ services:
     ports:
       - "127.0.0.1:9090:9090"
     volumes:
-      - ./contenu-service/supervision/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./supervision/prometheus.yml:/etc/prometheus/prometheus.yml:ro
 
   # tableau de bord lisible sans compte : http://localhost:3000
   grafana:
