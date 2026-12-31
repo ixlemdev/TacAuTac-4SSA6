@@ -29,7 +29,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /** Un vrai broker Kafka est démarré en mémoire pour ces tests. */
-@SpringBootTest(properties = "spring.kafka.admin.auto-create=true")
+@SpringBootTest(properties = {"spring.kafka.admin.auto-create=true",
+        // 100 ms dans les autres tests : trop court pour le tout premier message
+        "spring.kafka.producer.properties.max.block.ms=5000"})
 @AutoConfigureMockMvc
 @ActiveProfiles("dev")
 @EmbeddedKafka(partitions = 1, bootstrapServersProperty = "spring.kafka.bootstrap-servers")
