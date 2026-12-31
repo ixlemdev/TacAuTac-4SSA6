@@ -511,6 +511,10 @@ Résultats de nos essais avec 2 copies de `seance-service` : 200 demandes répar
 
 ![Eureka dans le cluster](Documentation/captures/kubernetes-eureka.png)
 
+**Voir et piloter les pods sans commande** : l'application gratuite [Headlamp](https://headlamp.dev) (`brew install --cask headlamp` sur Mac) trouve le cluster `tacautac` toute seule après `demarrer.sh`. Elle montre l'état, le processeur et la mémoire de chaque pod, et permet de supprimer un pod, d'ajouter une copie ou de redémarrer un service avec un bouton.
+
+![Pods et consommation dans Headlamp](Documentation/captures/kubernetes-headlamp.png)
+
 **À essayer** (`export KUBECONFIG=$PWD/k8s/kubeconfig.yaml` d'abord) :
 
 ```bash
