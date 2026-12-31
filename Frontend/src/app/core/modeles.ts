@@ -49,7 +49,7 @@ export type Scores = Record<Critere, number | null> & { global: number; niveauEs
 export interface Analyse {
   id: string; enregistrementId: number; apprenantId: string; sujetId: number | null; langue: Langue; niveau: NiveauCecrl;
   contexte: string; statut: 'EN_COURS' | 'TERMINEE' | 'ECHEC'; raisonEchec: string | null; dateAnalyse: string | null;
-  transcription: string | null; motsParMinute: number | null; nbPauses: number | null; scores: Scores | null;
+  horsSujet: boolean; transcription: string | null; motsParMinute: number | null; nbPauses: number | null; scores: Scores | null;
   mots: { mot: string; scorePrononciation: number }[];
   erreurs: { type: string; extrait: string; correction: string; explication: string }[];
   feedback: { pointsForts: string[]; axesDeTravail: string[]; reformulations: string[]; texteRedige: string } | null;

@@ -8,11 +8,11 @@ export interface SonPret { son: Blob; dureeSec: number }
   template: `
     <div class="ligne">
       @if (enregistre()) {
-        <button class="btn danger" type="button" (click)="arreter()">⏹ Arrêter ({{ secondes() }} s / {{ max() }} s)</button>
+        <button class="btn danger" type="button" (click)="arreter()">Arrêter ({{ secondes() }} s / {{ max() }} s)</button>
       } @else {
-        <button class="btn" type="button" (click)="demarrer()">🎙 Parler au micro</button>
+        <button class="btn" type="button" (click)="demarrer()">Parler au micro</button>
         <label class="btn secondaire">
-          📁 Choisir un fichier
+          Choisir un fichier
           <input type="file" accept="audio/webm,audio/ogg,audio/wav,audio/mpeg" hidden (change)="fichier($event)" />
         </label>
       }
@@ -20,12 +20,18 @@ export interface SonPret { son: Blob; dureeSec: number }
     @if (probleme()) { <p class="alerte erreur">{{ probleme() }}</p> }
     @if (pret(); as p) {
       <p><audio controls [src]="ecoute()"></audio></p>
-      <button class="btn" type="button" (click)="envoyer.emit(p)" [disabled]="occupe()">Envoyer ({{ p.dureeSec }} s)</button>
+      @if (p.dureeSec < min) {
+        <p class="alerte erreur">Trop court ({{ p.dureeSec }} s) : parle au moins {{ min }} secondes pour avoir une note juste.</p>
+      } @else {
+        <button class="btn" type="button" (click)="envoyer.emit(p)" [disabled]="occupe()">Envoyer ({{ p.dureeSec }} s)</button>
+      }
     }
   `,
 })
 export class Enregistreur implements OnDestroy {
   readonly max = input(60);
+  // en dessous, MS-IA refuse de noter
+  readonly min = 10;
   readonly occupe = input(false);
   readonly envoyer = output<SonPret>();
 

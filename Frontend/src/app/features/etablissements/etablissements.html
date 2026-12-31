@@ -18,7 +18,7 @@
       <h2>Liste</h2>
       @for (e of connus(); track e.id) {
         <div class="etab" [class.choisi]="choisi() === e.id">
-          <div class="pastille">🏫</div>
+          <div class="pastille">{{ e.nom.charAt(0) }}</div>
           <button class="infos" type="button" (click)="voirGroupes(e.id)">
             <strong>{{ e.nom }}</strong>
             <small>#{{ e.id }}{{ e.ville ? ' · ' + e.ville : '' }}</small>

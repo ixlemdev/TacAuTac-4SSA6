@@ -27,13 +27,13 @@ import { Messages, PageBase } from '../../shared/page';
         @if (d.examen.statut === 'PASSAGE') {
           <div class="carte">
             <h2>{{ partie() === 'MONOLOGUE' ? 'Partie 1 : monologue' : 'Partie 2 : interaction' }}</h2>
-            @if (attente()) { <p class="alerte info">⏳ {{ attente() }}</p> }
+            @if (attente()) { <p class="alerte info">{{ attente() }}</p> }
             @else if (partie() === 'MONOLOGUE') { <app-enregistreur [occupe]="enCours()" (envoyer)="monologue($event)" /> }
             @else { <app-enregistreur [occupe]="enCours()" (envoyer)="interaction($event)" /> }
           </div>
         }
       }
-      @if (d.examen.statut === 'EN_ANALYSE') { <p class="alerte info">⏳ Les deux parties sont en cours d'analyse...</p> }
+      @if (d.examen.statut === 'EN_ANALYSE') { <p class="alerte info">Les deux parties sont en cours d'analyse...</p> }
       @if (d.examen.statut === 'ECHEC_ANALYSE') { <p class="alerte erreur">Une partie n'a pas pu être analysée. Commence une nouvelle épreuve.</p> }
 
       @if (bilan(); as b) {
@@ -44,9 +44,9 @@ import { Messages, PageBase } from '../../shared/page';
               <div class="barre"><span>{{ p.type }}</span><progress max="100" [value]="p.score ?? 0"></progress>
                 <a [routerLink]="['/enregistrements', p.enregistrementId]">{{ p.score }}</a></div>
             }
-            @for (c of b.conseils; track $index) { <p>🎯 {{ c }}</p> }
+            @for (c of b.conseils; track $index) { <p>{{ c }}</p> }
             @if (d.attestation; as a) {
-              <button class="btn" type="button" (click)="telecharger(a.id)">📄 Attestation (PDF)</button>
+              <button class="btn" type="button" (click)="telecharger(a.id)">Attestation (PDF)</button>
               <a class="btn secondaire" target="_blank" [href]="api.lienVerification(a.codeVerification)">Vérifier l'attestation</a>
               @if (a.statut === 'REVOQUEE') { <span class="badge gris">révoquée</span> }
             } @else { <p class="sous-titre">L'attestation est délivrée par l'administrateur.</p> }

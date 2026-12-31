@@ -8,18 +8,18 @@ import { UtilisateurDevService } from './core/utilisateur-dev.service';
 import { UtilisateurDevBar } from './shared/utilisateur-dev-bar';
 
 // Le menu : chaque rôle voit seulement ses pages
-const MENU: { lien: string; icone: string; nom: string; roles: RoleMetier[] }[] = [
-  { lien: '/profil', icone: '👤', nom: 'Mon profil', roles: ['APPRENANT', 'FORMATEUR', 'ADMIN'] },
-  { lien: '/entrainement', icone: '🎙', nom: "S'entraîner", roles: ['APPRENANT'] },
-  { lien: '/seances', icone: '🎧', nom: 'Mes séances', roles: ['APPRENANT'] },
-  { lien: '/progression', icone: '📈', nom: 'Ma progression', roles: ['APPRENANT'] },
-  { lien: '/examens', icone: '🎓', nom: 'Examen blanc', roles: ['APPRENANT'] },
-  { lien: '/suivi', icone: '📊', nom: 'Suivi des groupes', roles: ['FORMATEUR'] },
-  { lien: '/sujets', icone: '📝', nom: 'Sujets', roles: ['FORMATEUR'] },
-  { lien: '/parcours', icone: '🧭', nom: 'Parcours', roles: ['APPRENANT', 'FORMATEUR'] },
-  { lien: '/groupes', icone: '👥', nom: 'Groupes', roles: ['APPRENANT', 'FORMATEUR', 'ADMIN'] },
-  { lien: '/etablissements', icone: '🏫', nom: 'Établissements', roles: ['FORMATEUR', 'ADMIN'] },
-  { lien: '/attestations', icone: '📄', nom: 'Attestations', roles: ['ADMIN'] },
+const MENU: { lien: string; nom: string; roles: RoleMetier[] }[] = [
+  { lien: '/profil', nom: 'Mon profil', roles: ['APPRENANT', 'FORMATEUR', 'ADMIN'] },
+  { lien: '/entrainement', nom: "S'entraîner", roles: ['APPRENANT'] },
+  { lien: '/seances', nom: 'Mes séances', roles: ['APPRENANT'] },
+  { lien: '/progression', nom: 'Ma progression', roles: ['APPRENANT'] },
+  { lien: '/examens', nom: 'Examen blanc', roles: ['APPRENANT'] },
+  { lien: '/suivi', nom: 'Suivi des groupes', roles: ['FORMATEUR'] },
+  { lien: '/sujets', nom: 'Sujets', roles: ['FORMATEUR'] },
+  { lien: '/parcours', nom: 'Parcours', roles: ['APPRENANT', 'FORMATEUR'] },
+  { lien: '/groupes', nom: 'Groupes', roles: ['APPRENANT', 'FORMATEUR', 'ADMIN'] },
+  { lien: '/etablissements', nom: 'Établissements', roles: ['FORMATEUR', 'ADMIN'] },
+  { lien: '/attestations', nom: 'Attestations', roles: ['ADMIN'] },
 ];
 
 @Component({

@@ -19,16 +19,17 @@ import { Messages, PageBase } from '../../shared/page';
     <app-messages [erreur]="erreur()" [succes]="succes()" />
 
     @if (analyse(); as a) {
-      @if (a.statut === 'EN_COURS') { <div class="alerte info">⏳ Analyse en cours...</div> }
+      @if (a.statut === 'EN_COURS') { <div class="alerte info">Analyse en cours...</div> }
       @if (a.statut === 'ECHEC') {
         <div class="alerte erreur">L'analyse a échoué : {{ a.raisonEchec }}</div>
         <button class="btn" type="button" (click)="relancer(a.id)" [disabled]="enCours()">Relancer l'analyse</button>
       }
       <div class="carte espace">
         @if (son()) { <audio controls [src]="son()"></audio> }
-        @else { <button class="btn secondaire" type="button" (click)="ecouter(a.enregistrementId)">🔊 Écouter l'enregistrement</button> }
+        @else { <button class="btn secondaire" type="button" (click)="ecouter(a.enregistrementId)">Écouter l'enregistrement</button> }
       </div>
 
+      @if (a.horsSujet) { <div class="alerte erreur">Hors sujet : la note est limitée à 40, même si la voix est bonne.</div> }
       @if (notes(); as n) {
         <div class="grille-2">
           <div class="carte">
@@ -50,11 +51,10 @@ import { Messages, PageBase } from '../../shared/page';
           <div class="carte">
             <h2>Feedback</h2>
             <p>{{ a.feedback?.texteRedige }}</p>
-            <ul>
-              @for (p of a.feedback?.pointsForts; track $index) { <li>✅ {{ p }}</li> }
-              @for (p of a.feedback?.axesDeTravail; track $index) { <li>🎯 {{ p }}</li> }
-              @for (p of a.feedback?.reformulations; track $index) { <li>✏️ {{ p }}</li> }
-            </ul>
+            @for (g of groupes(a); track g.titre) {
+              <h3>{{ g.titre }}</h3>
+              <ul>@for (p of g.phrases; track $index) { <li>{{ p }}</li> }</ul>
+            }
           </div>
         </div>
         <div class="carte">
@@ -146,6 +146,14 @@ export class AnalysePage extends PageBase implements OnInit {
       (a) => this.afficher(a!),
       'Analyse refaite.',
     );
+  }
+
+  protected groupes(a: Analyse): { titre: string; phrases: string[] }[] {
+    return [
+      { titre: 'Points forts', phrases: a.feedback?.pointsForts ?? [] },
+      { titre: 'À travailler', phrases: a.feedback?.axesDeTravail ?? [] },
+      { titre: 'Phrases corrigées', phrases: a.feedback?.reformulations ?? [] },
+    ].filter((g) => g.phrases.length);
   }
 
   valider(id: string): void {

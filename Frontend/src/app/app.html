@@ -10,10 +10,10 @@
 
     <nav>
       @for (m of menu(); track m.lien) {
-        <a [routerLink]="m.lien" routerLinkActive="actif"><span class="icone">{{ m.icone }}</span> {{ m.nom }}</a>
+        <a [routerLink]="m.lien" routerLinkActive="actif">{{ m.nom }}</a>
       }
       <a routerLink="/notifications" routerLinkActive="actif">
-        <span class="icone">🔔</span> Notifications
+        Notifications
         @if (direct.nonLues()) { <span class="badge">{{ direct.nonLues() }}</span> }
       </a>
     </nav>
@@ -32,7 +32,7 @@
     }
     <main>
       @if (direct.derniere(); as n) {
-        <div class="alerte info">🔔 <strong>{{ n.titre }}</strong> {{ n.message }}
+        <div class="alerte info"><strong>{{ n.titre }}</strong> {{ n.message }}
           @if (n.lien) { <a [routerLink]="n.lien" (click)="direct.derniere.set(null)">Voir</a> }
           <button class="btn petit secondaire" type="button" (click)="direct.derniere.set(null)">Fermer</button>
         </div>

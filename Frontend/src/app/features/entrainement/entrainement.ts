@@ -32,7 +32,7 @@ import { Messages, PageBase } from '../../shared/page';
           <ul>@for (r of s.relances; track r.id) { <li>{{ r.texte }}</li> }</ul>
         }
         @if (attente()) {
-          <p class="alerte info">⏳ {{ attente() }}</p>
+          <p class="alerte info">{{ attente() }}</p>
         } @else {
           <app-enregistreur [max]="s.tempsParoleSec" [occupe]="enCours()" (envoyer)="envoyer(s, $event)" />
         }

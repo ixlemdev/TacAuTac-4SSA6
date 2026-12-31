@@ -1,12 +1,12 @@
 /* Styles communs à toutes les pages */
 :root {
-  --primaire: #4f46e5;
-  --primaire-clair: #eef2ff;
-  --sombre: #0f172a;
-  --texte: #1e293b;
-  --gris: #64748b;
-  --bord: #e2e8f0;
-  --fond: #f8fafc;
+  --primaire: #1b6e53;
+  --primaire-clair: #e7f2ec;
+  --sombre: #17352b;
+  --texte: #1f2a25;
+  --gris: #5f6b65;
+  --bord: #dfe4e0;
+  --fond: #f7f8f5;
   --succes: #16a34a;
   --danger: #dc2626;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -27,6 +27,10 @@ h2 {
   margin: 0 0 14px;
   font-size: 18px;
 }
+h3 {
+  margin: 14px 0 4px;
+  font-size: 14px;
+}
 .sous-titre {
   color: var(--gris);
   margin: 0 0 24px;
@@ -37,7 +41,7 @@ h2 {
   border-radius: 14px;
   padding: 22px;
   margin-bottom: 20px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 .grille-2 {
   display: grid;
@@ -113,9 +117,9 @@ select:focus {
   border: 1px solid #bbf7d0;
 }
 .alerte.info {
-  background: var(--primaire-clair);
-  color: #3730a3;
-  border: 1px solid #c7d2fe;
+  background: #fbf6e6;
+  color: #5c4a1c;
+  border: 1px solid #e8dcb8;
 }
 .badge {
   display: inline-block;
@@ -131,7 +135,7 @@ select:focus {
   color: #166534;
 }
 .badge.gris {
-  background: #f1f5f9;
+  background: #eef1ee;
   color: var(--gris);
 }
 table {
@@ -201,4 +205,8 @@ label.btn {
 }
 td .btn + .btn {
   margin-left: 6px;
+}
+.menu .badge {
+  background: #f2c14e;
+  color: #3b2f0b;
 }

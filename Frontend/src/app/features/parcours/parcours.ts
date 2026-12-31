@@ -43,7 +43,7 @@ import { Messages, PageBase } from '../../shared/page';
           @for (e of m.exercices; track e.id) {
             <p>{{ e.titre }} : <a routerLink="/entrainement" [queryParams]="{ sujet: e.sujet.id }">{{ e.sujet.titre }}</a>
               @if (e.critereCible) { <span class="badge">{{ e.critereCible }}</span> }
-              @if (moi.estFormateur()) { <button class="btn petit danger" type="button" (click)="retirerExercice(e.id)">✕</button> }</p>
+              @if (moi.estFormateur()) { <button class="btn petit danger" type="button" (click)="retirerExercice(e.id)">Retirer</button> }</p>
           } @empty { <p class="vide">Pas encore d'exercice.</p> }
           @if (moi.estFormateur()) {
             <form class="ligne" (ngSubmit)="ajouterExercice(m.id, nom.value, +suj.value, crit.value); nom.value = ''">
