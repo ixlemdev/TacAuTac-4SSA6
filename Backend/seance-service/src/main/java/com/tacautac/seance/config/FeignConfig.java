@@ -15,7 +15,7 @@ import org.springframework.security.oauth2.client.registration.ClientRegistratio
 @Configuration
 public class FeignConfig {
 
-    private static final String SERVICE = "seance-service";
+    public static final String SERVICE = "seance-service";
 
     @Bean
     public RequestInterceptor jetonDeService(OAuth2AuthorizedClientManager gestionnaire) {
