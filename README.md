@@ -31,17 +31,17 @@ Acteurs : apprenant, formateur, administrateur d'établissement. L'apprenant est
 | Frontend | Angular + MediaRecorder API | 4200 |
 | API Gateway | Spring Cloud Gateway | 8080 |
 | Eureka | Spring Cloud Netflix Eureka Server | 8761 |
-| Config Server | Spring Cloud Config, dossier `Backend/config-repo` | 8888 |
 | Keycloak | realm `tacautac` | 8180 |
 | Kafka | mode KRaft | 9092 |
 | MySQL | MS1, MS3, MS4 : un schéma et un utilisateur par service | 3306 |
 | H2 (mode fichier) | MS2, MS5, MS6 : base embarquée dans le service, fichiers dans `data/` | |
 | MongoDB | base `tacautac_analyse` (MS-IA) | 27017 |
-| Docker Compose | lancement global | |
+| LanguageTool, Mailpit | grammaire (MS-IA), e-mails de test (MS6) | 8010, 8025 |
+| Docker Compose ou Kubernetes | lancement global | |
 
 - Interactions (appels synchrones et topics Kafka) : [interactions.png](Documentation/Diagrams/interactions.png)
 - Tous les diagrammes : [Documentation/Diagrams](Documentation/Diagrams)
-- Dossier technique : [Markdown](Documentation/Dossier_Technique_TacAuTac.md), [Word](Documentation/Dossier_Technique_TacAuTac.docx), [PDF](Documentation/Dossier_Technique_TacAuTac.pdf)
+- Dossier technique : [Word](Documentation/Dossier_Technique_TacAuTac.docx)
 
 ## Structure du dépôt
 
@@ -53,10 +53,11 @@ TacAuTac-4SSA6/
 │   ├── eureka-server/       annuaire des microservices (port 8761)
 │   ├── api-gateway/         point d'entrée unique (port 8080)
 │   ├── keycloak/            realm tacautac exporté : rôles, clients, comptes de test
-│   └── mysql-init/          scripts SQL des bases MySQL et de leurs utilisateurs
+│   ├── mysql-init/          scripts SQL des bases MySQL et de leurs utilisateurs
+│   ├── compose.yaml         toute l'application avec Docker Compose
+│   └── k8s/                 toute l'application avec Kubernetes
 ├── Frontend/                application Angular
 ├── Documentation/
-│   ├── Presentation/        support de la présentation
 │   ├── Diagrams/            diagrammes (PNG) et leurs sources
 │   ├── services/            fiches de conception des microservices (Word)
 │   ├── captures/            captures d'écran et extraits de logs des ateliers
@@ -67,16 +68,67 @@ TacAuTac-4SSA6/
 
 ## Lancement
 
-Prérequis : Java 17 pour les services Spring Boot, MySQL démarré dans XAMPP (port 3306) pour MS1, MS3 et MS4, Python 3.12 pour MS-IA. Les services en H2 (MS2, MS5, MS6) n'ont besoin d'aucune base à installer. Maven n'est pas nécessaire : chaque projet Spring Boot contient son Maven Wrapper (`mvnw`).
+Il faut seulement **Docker Desktop** (8 Go de mémoire pour Docker). Ni Java, ni Node, ni MySQL.
 
 ```bash
-cd Backend/seance-service
-./mvnw test                                    # test sur H2, sans MySQL
-EUREKA_ENABLED=false ./mvnw spring-boot:run    # démarre le service seul
+cd Backend
+docker compose up -d --build     # la première fois : long, les modèles d'IA sont téléchargés
 ```
 
-- Swagger de chaque service : `http://localhost:<port>/swagger-ui.html`
-- Sous Windows : `mvnw.cmd` au lieu de `./mvnw`.
+| Adresse | Contenu |
+| --- | --- |
+| http://localhost:4200 | l'application |
+| http://localhost:8080/swagger-ui.html | Swagger des 7 services, par la Gateway |
+| http://localhost:8761 | Eureka |
+| http://localhost:8180 | Keycloak (`admin` / `admin`) |
+| http://localhost:8025 | les e-mails envoyés par MS6 |
+
+Comptes de test : `apprenant1`, `apprenant2`, `formateur1`, `admin1` (mot de passe = nom du compte).
+
+Les microservices, les bases et Kafka ne publient aucun port : on passe toujours par la Gateway. Arrêter : `docker compose down` (avec `-v`, les données sont effacées aussi). Avec Prometheus (9090, MS2 et MS3) et Grafana (3000, MS2) : `docker compose --profile supervision up -d`.
+
+![Grafana](Documentation/captures/supervision-grafana.png)
+
+### Le scénario complet
+
+| Étape | Qui | Page | Ce qui se passe |
+| --- | --- | --- | --- |
+| 1 | tous | connexion | Keycloak donne un jeton avec le rôle ; MS1 crée le profil |
+| 2 | admin | Établissements, Groupes | MS1 : un établissement, un groupe, son formateur, ses apprenants |
+| 3 | formateur | Sujets, Parcours | MS2 : une consigne, puis un exercice sur un critère |
+| 4 | apprenant | Mon profil | il accepte l'enregistrement de sa voix, sinon MS3 répond 403 |
+| 5 | apprenant | S'entraîner | MS3 demande le profil à MS1 et le sujet à MS2 (OpenFeign), garde l'audio, envoie `audio.recu` (Kafka) |
+| 6 | | | MS-IA écoute l'audio, le note et envoie `analyse.terminee` à MS3, MS4, MS5 et MS6 |
+| 7 | apprenant | Résultat | MS6 le prévient en direct ; il lit ses six notes et ses erreurs |
+| 8 | formateur | Suivi des groupes | il écoute, corrige la note ; `analyse.validee` met à jour MS3, MS4 et MS5 |
+| 9 | apprenant | Examen blanc | MS4 : deux prises de parole, une note sur 25 |
+| 10 | admin | Attestations | MS4 délivre un PDF, dont le code se vérifie sans compte |
+
+| Parler au micro | Le résultat, quelques secondes après |
+| --- | --- |
+| ![Enregistrement](Documentation/captures/front-enregistrement.png) | ![Résultat](Documentation/captures/front-resultat.png) |
+
+| Le formateur suit son groupe | L'examen blanc et son attestation |
+| --- | --- |
+| ![Suivi](Documentation/captures/front-suivi.png) | ![Examen](Documentation/captures/front-examen-resultat.png) |
+
+**Tester tout le scénario** : collection Postman [Scenario_complet](Documentation/postman/Scenario_complet.postman_collection.json), 35 requêtes par la Gateway. Dans Postman, choisir `reponse-teletravail.wav` dans les trois dépôts d'audio (onglet **Body**). En ligne de commande :
+
+```bash
+cd Documentation/postman
+docker run --rm --network host -v "$PWD":/etc/newman:ro postman/newman:6-alpine run Scenario_complet.postman_collection.json --working-dir /etc/newman
+```
+
+![Résultat du scénario](Documentation/captures/scenario-newman.png)
+
+**Quand un service est arrêté**
+
+| Service arrêté | Ce qui se passe |
+| --- | --- |
+| MS-IA | le dépôt est accepté, l'audio attend dans Kafka et il est noté au redémarrage |
+| MS1 ou MS2 | MS3 répond 503 en expliquant pourquoi ; la synthèse de MS5 s'affiche sans les membres |
+| LanguageTool ou MS2 pendant l'analyse | la note est donnée sans la grammaire ou la cohérence |
+| MS3 pendant l'analyse | 3 essais, puis échec ; l'apprenant peut relancer |
 
 ## Découverte des services avec Eureka
 
@@ -229,7 +281,7 @@ L'atelier demande une contrainte d'unicité sur le couple. Ici un apprenant peut
 
 - **`ErrorDecoder` personnalisé** : `DecodeurErreursFeign` transforme les 404 distants en exception métier.
 
-**Lancer la démonstration**, une commande par terminal. L'API de `profil-service` est encore sur la branche `profil-service` de Nada : on la récupère dans un dossier à part.
+**Lancer la démonstration**, une commande par terminal. L'API de `profil-service` était alors sur la branche `profil-service` de Nada : on la récupérait dans un dossier à part.
 
 ```bash
 git fetch && git worktree add ../tacautac-profil origin/profil-service
@@ -272,13 +324,18 @@ L'énoncé utilise RabbitMQ. Nous appliquons le même principe avec Kafka, le bu
 | Topic | Producteur | Consommateur | Quand |
 | --- | --- | --- | --- |
 | `audio.recu` | `seance-service` | `analyse-service` | un audio est déposé |
-| `analyse.terminee` | `analyse-service` | `seance-service` | l'audio a reçu ses scores |
-| `analyse.echouee` | `analyse-service` | `seance-service` | l'audio n'a pas pu être analysé |
-| `enregistrement.supprime` | `seance-service` | aucun pour l'instant | un audio est supprimé |
+| `analyse.terminee` | `analyse-service` | MS3, MS4, MS5, MS6 | l'audio a reçu ses scores |
+| `analyse.echouee` | `analyse-service` | MS3, MS4, MS6 | l'audio n'a pas pu être analysé |
+| `analyse.validee` | `analyse-service` | MS3, MS4, MS5, MS6 | le formateur a validé ou corrigé la note |
+| `enregistrement.supprime` | `seance-service` | MS-IA, MS5 | un audio est supprimé |
+| `examen.termine` | `examen-service` | MS5, MS6 | une épreuve est notée |
+| `niveau.estime.maj` | `progression-service` | MS1, MS6 | le niveau estimé a changé |
+| `alerte.creee` | `progression-service` | MS6 | un apprenant est en difficulté, ou a atteint son niveau |
+| `audio.recu.DLT` | `analyse-service` | personne | l'analyse a échoué 3 fois, le message est mis de côté |
 
 Les messages sont en JSON simple, lisible en Java comme en Python. Ils contiennent l'identifiant de l'enregistrement, jamais le fichier audio.
 
-**Les scores sont simulés** : `analyse-service` attend 3 secondes puis tire les notes au hasard. La vraie analyse (Whisper, wav2vec 2.0) viendra plus tard, dans `app/analyse.py`.
+Pendant cet atelier, les scores étaient simulés. Depuis, `analyse-service` fait une vraie analyse de la voix : voir [son README](Backend/analyse-service/README.md).
 
 **API des enregistrements**
 
@@ -316,7 +373,7 @@ Les messages sont en JSON simple, lisible en Java comme en Python. Ils contienne
 - Le message part seulement quand l'enregistrement est sauvegardé en base (`@TransactionalEventListener`).
 - Un résultat reçu deux fois n'est pris en compte qu'une fois (consommateur idempotent).
 
-**Pas encore fait** : renvoyer `audio.recu` si Kafka était arrêté pendant le dépôt (l'audio reste alors `EN_ATTENTE`), réessayer 3 fois une analyse en échec, relancer une analyse.
+**Limite connue** : si Kafka est arrêté pendant le dépôt, l'audio reste `EN_ATTENTE` (`audio.recu` n'est pas renvoyé).
 
 **Lancer la démonstration**, une commande par terminal, avec Docker démarré (depuis l'atelier Keycloak, un jeton est demandé : voir plutôt [Docker et Docker Compose](#docker-et-docker-compose)) :
 
@@ -417,11 +474,50 @@ docker login
 cd Backend/seance-service && docker buildx build --platform linux/amd64,linux/arm64 -t ixlem/seance-service:1.0 --push .
 ```
 
-Sur n'importe quelle machine avec Docker (KillerCoda par exemple), sans le code :
+Sur n'importe quelle machine avec Docker, sans le code :
 
 ```bash
 docker run -d -p 8083:8083 --name seanceContainer -e SPRING_PROFILES_ACTIVE=h2 -e EUREKA_ENABLED=false -e SPRING_KAFKA_LISTENER_AUTO_STARTUP=false -e SPRING_KAFKA_ADMIN_AUTO_CREATE=false ixlem/seance-service:1.0
 ```
+
+## Kubernetes
+
+Docker Compose lance des conteneurs sur **une** machine. Kubernetes fait la même chose, et en plus il **surveille** : on lui dit « je veux 2 `seance-service` », et il en recrée un dès qu'il en manque.
+
+```bash
+cd Backend
+docker compose build      # fabriquer les images, si ce n'est pas déjà fait
+./k8s/demarrer.sh         # crée le cluster, y copie les images et lance tout
+```
+
+Le script crée un petit cluster (k3s) dans un seul conteneur Docker. Les adresses sont les mêmes qu'avec Compose, donc une seule des deux versions tourne à la fois.
+
+| Docker Compose | Kubernetes ([`Backend/k8s`](Backend/k8s)) |
+| --- | --- |
+| un service dans `compose.yaml` | un **Deployment** (combien de copies, quelle image) et un **Service** (une adresse fixe) |
+| MySQL, MongoDB, Kafka | un **StatefulSet** : le pod garde son nom et son disque |
+| `environment` | une **ConfigMap** pour les réglages, un **Secret** pour les mots de passe |
+| `volumes` | un **PersistentVolumeClaim** |
+| `ports` | un Service de type **LoadBalancer** |
+| `healthcheck` | **readinessProbe** (prêt à recevoir des demandes) et **livenessProbe** (sinon il est relancé) |
+| `depends_on` | un **initContainer** qui attend que les autres répondent |
+
+Résultats de nos essais avec 2 copies de `seance-service` : 200 demandes réparties à peu près en deux moitiés (101 et 99), aucune demande perdue quand une copie est tuée ou pendant une mise à jour, et les données restent quand MySQL est tué.
+
+![Pods et services](Documentation/captures/kubernetes-pods.png)
+
+![Eureka dans le cluster](Documentation/captures/kubernetes-eureka.png)
+
+**À essayer** (`export KUBECONFIG=$PWD/k8s/kubeconfig.yaml` d'abord) :
+
+```bash
+kubectl -n tacautac get pods -o wide                                 # tout ce qui tourne
+kubectl -n tacautac delete $(kubectl -n tacautac get pods -l app=seance-service -o name | head -1)   # tuer une copie de MS3 : une autre arrive
+kubectl -n tacautac scale deployment seance-service --replicas=3     # une copie de plus, visible dans Eureka
+kubectl -n tacautac rollout restart deployment seance-service        # mise à jour sans coupure
+```
+
+Si le cluster intégré de Docker Desktop est activé (Settings, Kubernetes), `kubectl apply -k .` suffit en principe ; nous avons testé avec le script.
 
 ## Gestion de projet
 
