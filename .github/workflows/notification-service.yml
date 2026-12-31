@@ -3,7 +3,7 @@ name: CI notification-service
 
 on:
   push:
-    branches: [main, notification-projet]
+    branches: [main, integration, notification-projet]
     paths:
       - "Backend/**"
       - ".github/workflows/notification-service.yml"
@@ -51,7 +51,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Construire les images et démarrer les conteneurs
         run: docker compose up -d --build
-      - name: Attendre MS6, Keycloak et la Gateway
+      - name: Attendre Keycloak, puis MS6 par la Gateway
         run: |
           attendre() {
             for i in $(seq 1 90); do
@@ -61,7 +61,6 @@ jobs:
             echo "PAS PRET $1"; return 1
           }
           attendre http://localhost:8180/realms/tacautac
-          attendre http://localhost:8086/actuator/health
           attendre http://localhost:8080/docs/notification
       - name: Vérifier que tous les services sont dans Eureka
         run: |
@@ -83,11 +82,11 @@ jobs:
           # compte de test du realm de développement
           jeton=$(curl -sf -d grant_type=password -d client_id=tacautac-front -d username=apprenant1 -d password=apprenant1 \
             http://localhost:8180/realms/tacautac/protocol/openid-connect/token | jq -r .access_token)
-          # chaîne complète : audio.recu -> MS-IA -> analyse.terminee -> MS6
-          echo '{"enregistrementId":1,"apprenantId":"a1b2c3d4-0001-4000-8000-000000000001","langue":"FR","niveau":"B2","contexte":"ENTRAINEMENT","examenId":null}' \
+          # chaîne complète : audio.recu -> MS-IA -> analyse.echouee -> MS6 (cet enregistrement n'existe pas chez MS3)
+          echo '{"enregistrementId":1,"apprenantId":"a1b2c3d4-0001-4000-8000-000000000001","langue":"FR","niveau":"B2","sujetId":1,"contexte":"ENTRAINEMENT","examenId":null}' \
             | docker compose exec -T kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server localhost:9092 --topic audio.recu
           for i in $(seq 1 40); do
-            if curl -sf -H "Authorization: Bearer $jeton" $api | tee reponse.json | grep -q FEEDBACK_PRET; then
+            if curl -sf -H "Authorization: Bearer $jeton" $api | tee reponse.json | grep -q ANALYSE_ECHOUEE; then
               echo "notification reçue :"; cat reponse.json; exit 0
             fi
             sleep 2

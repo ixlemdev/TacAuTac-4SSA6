@@ -3,7 +3,7 @@ name: CI contenu-service
 
 on:
   push:
-    branches: [main, contenu-projet]
+    branches: [main, integration, contenu-projet]
     paths:
       - "Backend/contenu-service/**"
       - "Backend/api-gateway/**"
