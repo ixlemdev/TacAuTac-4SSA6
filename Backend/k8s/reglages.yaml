@@ -14,6 +14,8 @@ data:
   TZ: Africa/Tunis
   # un pod arrete ou remplace est remarque en quelques secondes
   EUREKA_CLIENT_REGISTRYFETCHINTERVALSECONDS: "5"
+  # un changement d'etat (DOWN puis UP au demarrage) est envoye tout de suite a Eureka, pas 30 s plus tard
+  EUREKA_CLIENT_INSTANCEINFOREPLICATIONINTERVALSECONDS: "5"
   EUREKA_INSTANCE_LEASERENEWALINTERVALINSECONDS: "5"
   EUREKA_INSTANCE_LEASEEXPIRATIONDURATIONINSECONDS: "15"
   # chaque pod s'inscrit dans Eureka avec le nom de son Service Kubernetes (EUREKA_INSTANCE_HOSTNAME), pas avec son IP :

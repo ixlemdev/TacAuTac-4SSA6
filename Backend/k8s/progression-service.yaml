@@ -17,7 +17,7 @@ spec:
       initContainers:
         - name: attendre
           image: busybox:1.37
-          command: [sh, -c, "until nc -z kafka 9092 && nc -z keycloak 8080 && nc -z eureka-server 8761; do sleep 2; done"]
+          command: [sh, -c, "until nc -z -w 2 kafka 9092 && nc -z -w 2 keycloak 8080 && nc -z -w 2 eureka-server 8761; do sleep 2; done"]
       containers:
         - name: progression-service
           image: tacautac/progression-service:1.0

@@ -6,6 +6,8 @@ metadata:
   name: seance-service
 spec:
   replicas: 2
+  # mise a jour : attendre que le nouveau pod reste pret 20 s (le temps qu'Eureka et la Gateway le voient) avant d'arreter l'ancien
+  minReadySeconds: 20
   selector:
     matchLabels: { app: seance-service }
   template:
@@ -16,7 +18,7 @@ spec:
       initContainers:
         - name: attendre
           image: busybox:1.37
-          command: [sh, -c, "until nc -z mysql 3306 && nc -z kafka 9092 && nc -z keycloak 8080 && nc -z eureka-server 8761; do sleep 2; done"]
+          command: [sh, -c, "until nc -z -w 2 mysql 3306 && nc -z -w 2 kafka 9092 && nc -z -w 2 keycloak 8080 && nc -z -w 2 eureka-server 8761; do sleep 2; done"]
       containers:
         - name: seance-service
           image: tacautac/seance-service:1.0

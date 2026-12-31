@@ -20,22 +20,33 @@ docker exec tacautac-k8s cat /etc/rancher/k3s/k3s.yaml > k8s/kubeconfig.yaml
 chmod 600 k8s/kubeconfig.yaml
 export KUBECONFIG="$PWD/k8s/kubeconfig.yaml"
 
-echo "3. Copier nos images dans le cluster (quelques minutes la premiere fois)"
+echo "3. Copier dans le cluster les images nouvelles ou modifiees"
+deja_la=$(kubectl -n tacautac get deployments -o name 2>/dev/null || true)
+a_relancer=""
+copies=""
 for image in $(kubectl kustomize . | awk '/image:/ {print $NF}' | sort -u); do
   docker image inspect "$image" >/dev/null 2>&1 || docker pull -q "$image"
+  # la derniere version copiee est notee dans le volume du cluster
+  numero=$(docker image inspect --format '{{.Id}}' "$image")
+  note="/var/lib/rancher/k3s/copie-$(echo "$image" | tr '/:' '__')"
+  if [ "$(docker exec tacautac-k8s cat "$note" 2>/dev/null)" = "$numero" ]; then continue; fi
   docker save "$image" | docker exec -i tacautac-k8s ctr -n k8s.io images import - >/dev/null
+  copies="$copies $numero=$note"
   echo "   $image"
+  service=$(basename "${image%:*}")
+  if echo "$deja_la" | grep -q "/$service$"; then a_relancer="$a_relancer $service"; fi
 done
 
 echo "4. Lancer l'application"
-deja_la=$(kubectl -n tacautac get deployments -o wide --no-headers 2>/dev/null | awk '/tacautac\// {print $1}')
 kubectl apply -k .
-kubectl -n tacautac rollout status deployment --timeout=600s
-# les images gardent le meme numero (1.0) : Kubernetes ne voit pas qu'elles ont change, on relance donc nos services un par un
-for service in $deja_la; do
+# les images gardent le meme numero (1.0) : Kubernetes ne voit pas qu'elles ont change, on relance donc ces services un par un
+for service in $a_relancer; do
   kubectl -n tacautac rollout restart deployment "$service"
   kubectl -n tacautac rollout status deployment "$service" --timeout=300s | tail -1
 done
+kubectl -n tacautac rollout status deployment --timeout=600s
+# tout est lance : ces images ne seront plus recopiees tant qu'elles ne changent pas
+for copie in $copies; do docker exec tacautac-k8s sh -c "echo ${copie%%=*} > ${copie#*=}"; done
 kubectl -n tacautac get pods
 echo
 echo "Application : http://localhost:4200    Eureka : http://localhost:8761"
