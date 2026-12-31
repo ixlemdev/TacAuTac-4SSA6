@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: analyse-service
+spec:
+  replicas: 1
+  # un seul pod a la fois (memoire)
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: analyse-service }
+  template:
+    metadata:
+      labels: { app: analyse-service }
+    spec:
+      enableServiceLinks: false
+      initContainers:
+        - name: attendre
+          image: busybox:1.37
+          command: [sh, -c, "until nc -z -w 2 mongodb 27017 && nc -z -w 2 kafka 9092 && nc -z -w 2 keycloak 8080 && nc -z -w 2 eureka-server 8761; do sleep 2; done"]
+      containers:
+        - name: analyse-service
+          image: tacautac/analyse-service:1.0
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8087 }]
+          envFrom:
+            - configMapRef: { name: reglages-communs }
+          env:
+            - { name: INSTANCE_HOST, value: "analyse-service" }
+            - { name: KEYCLOAK_CLIENT_SECRET, valueFrom: { secretKeyRef: { name: mots-de-passe, key: analyse-client } } }
+            - { name: MONGODB_URI, value: "mongodb://mongodb:27017/tacautac_analyse" }
+            - { name: LANGUAGETOOL_URL, value: "http://languagetool:8010" }
+          lifecycle: { preStop: { sleep: { seconds: 5 } } }
+          startupProbe: { httpGet: { path: /health, port: 8087 }, periodSeconds: 5, timeoutSeconds: 5, failureThreshold: 60 }
+          readinessProbe: { httpGet: { path: /health, port: 8087 }, periodSeconds: 10, timeoutSeconds: 5 }
+          livenessProbe: { tcpSocket: { port: 8087 }, periodSeconds: 10, failureThreshold: 3 }
+          resources:
+            requests: { memory: 700Mi, cpu: 50m }
+            limits: { memory: 1900Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: analyse-service
+spec:
+  selector: { app: analyse-service }
+  ports:
+    - { name: http, port: 8087, targetPort: 8087 }

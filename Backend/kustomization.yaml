@@ -1,0 +1,36 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: tacautac
+resources:
+  - k8s/espace.yaml
+  - k8s/reglages.yaml
+  - k8s/mysql.yaml
+  - k8s/mongodb.yaml
+  - k8s/kafka.yaml
+  - k8s/keycloak.yaml
+  - k8s/outils.yaml
+  - k8s/eureka-server.yaml
+  - k8s/api-gateway.yaml
+  - k8s/profil-service.yaml
+  - k8s/contenu-service.yaml
+  - k8s/seance-service.yaml
+  - k8s/examen-service.yaml
+  - k8s/progression-service.yaml
+  - k8s/notification-service.yaml
+  - k8s/analyse-service.yaml
+  - k8s/front.yaml
+
+# partages avec Docker Compose
+configMapGenerator:
+  - name: mysql-init
+    files:
+      - mysql-init/01-profil.sql
+      - mysql-init/02-seance.sql
+      - mysql-init/03-examen.sql
+  - name: keycloak-realm
+    files:
+      - keycloak/tacautac-realm.json
+  - name: keycloak-theme
+    files:
+      - keycloak-theme/tacautac/login/theme.properties
+      - keycloak-theme/tacautac/login/resources/css/tacautac.css

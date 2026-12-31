@@ -1,0 +1,18 @@
+# MS2 seul, profil dev (sans Keycloak, Eureka ni Kafka)
+name: tacautac-ms2-dev
+
+services:
+  contenu-service:
+    build: .
+    ports:
+      # sans jeton : localhost uniquement par défaut
+      - "${ADRESSE:-127.0.0.1}:8082:8082"
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      EUREKA_ENABLED: "false"
+      H2_DIR: /data
+    volumes:
+      - donnees-contenu:/data
+
+volumes:
+  donnees-contenu:

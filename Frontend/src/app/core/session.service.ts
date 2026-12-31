@@ -1,0 +1,39 @@
+import { Injectable, inject } from '@angular/core';
+import Keycloak from 'keycloak-js';
+import { environment } from '../../environments/environment';
+import { RoleMetier, ROLES } from './models';
+import { UtilisateurDevService } from './utilisateur-dev.service';
+
+// Authorization code + PKCE
+@Injectable({ providedIn: 'root' })
+export class SessionService {
+  private readonly utilisateurs = inject(UtilisateurDevService);
+  private readonly keycloak = new Keycloak(environment.keycloak);
+
+  async demarrer(): Promise<void> {
+    if (environment.modeDev) return;
+    await this.keycloak.init({ onLoad: 'login-required', pkceMethod: 'S256', checkLoginIframe: false });
+    const jeton = this.keycloak.tokenParsed!;
+    this.utilisateurs.utilisateur.set({
+      id: jeton.sub!,
+      roles: ROLES.filter((r) => jeton.realm_access?.roles.includes(r)) as RoleMetier[],
+      nom: jeton['family_name'] ?? '',
+      prenom: jeton['given_name'] ?? '',
+      email: jeton['email'] ?? '',
+    });
+  }
+
+  // renouvelé s'il expire dans moins de 30 s
+  async jeton(): Promise<string> {
+    try {
+      await this.keycloak.updateToken(30);
+    } catch {
+      await this.keycloak.login();
+    }
+    return this.keycloak.token!;
+  }
+
+  deconnecter(): void {
+    void this.keycloak.logout({ redirectUri: location.origin + '/' });
+  }
+}

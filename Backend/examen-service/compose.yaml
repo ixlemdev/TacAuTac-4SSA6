@@ -1,0 +1,40 @@
+name: tacautac-ms4
+services:
+  mysql-examen:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: tacautac_examen
+      MYSQL_USER: examen_user
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Definir DB_PASSWORD}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - examens:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 5s
+      retries: 30
+      timeout: 4s
+  examen-service:
+    build: .
+    ports:
+      - "127.0.0.1:8084:8084"
+    mem_limit: 512m
+    depends_on:
+      mysql-examen:
+        condition: service_healthy
+    environment:
+      DB_HOST: mysql-examen
+      DB_USERNAME: examen_user
+      DB_PASSWORD: ${DB_PASSWORD}
+      EUREKA_ENABLED: ${EUREKA_ENABLED:-false}
+      EUREKA_URL: ${EUREKA_URL:-http://eureka-server:8761/eureka}
+      KAFKA_ENABLED: ${KAFKA_ENABLED:-false}
+      KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-kafka:9092}
+      KEYCLOAK_ISSUER: ${KEYCLOAK_ISSUER:-http://localhost:8180/realms/tacautac}
+      KEYCLOAK_JWK_SET_URI: ${KEYCLOAK_JWK_SET_URI:-http://keycloak:8180/realms/tacautac/protocol/openid-connect/certs}
+      GATEWAY_URL: ${GATEWAY_URL:-http://localhost:8084}
+      SUJETS_DEMO: ${SUJETS_DEMO:-}
+      CONTENU_URL: ${CONTENU_URL:-http://contenu-service:8082}
+      PROFIL_URL: ${PROFIL_URL:-http://profil-service:8081}
+volumes:
+  examens:

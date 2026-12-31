@@ -1,38 +1,74 @@
-"""Analyse d'un audio. Pour l'instant les scores sont simules, la vraie IA viendra plus tard."""
 import asyncio
-import os
-import random
-import uuid
+
+import httpx
+from fastembed.rerank.cross_encoder import TextCrossEncoder
+
+from app import audio, clients, notation
+from app.feedback import rediger
+
+_lecteur: TextCrossEncoder | None = None
 
 
-class AnalyseImpossible(Exception):
-    """L'audio ne peut pas etre note."""
+MODELE_SUJET = "BAAI/bge-reranker-v2-m3-int8"
 
 
-async def analyser(audio: dict) -> dict:
-    # faire semblant de travailler (hatta lin nkamlou l motor ai)
-    await asyncio.sleep(3)
+def charger_modeles():
+    """Appele une fois, au demarrage."""
+    global _lecteur
+    audio.charger_whisper()
+    _lecteur = TextCrossEncoder(MODELE_SUJET, threads=2)
 
-    if os.getenv("ECHEC_SIMULE") == "true":
-        raise AnalyseImpossible("audio inaudible")
+
+def pertinence(consigne: str, reponse: str) -> float:
+    """Plus la note est haute, plus la reponse traite la consigne."""
+    return float(next(iter(_lecteur.rerank(consigne, [reponse]))))
+
+
+async def analyser(demande: dict) -> dict:
+    langue, niveau = demande["langue"], demande["niveau"]
+
+    contenu = await clients.telecharger_audio(demande["enregistrementId"])
+
+    # hors de la boucle asyncio
+    ecoute = await asyncio.to_thread(audio.ecouter_audio, contenu, langue)
+    texte = ecoute["transcription"]
 
     scores = {
-        "prononciation": random.randint(50, 95),
-        "fluidite": random.randint(50, 95),
-        "intonation": random.randint(50, 95),
-        "lexique": random.randint(50, 95),
-        "grammaire": random.randint(50, 95),
-        "coherence": random.randint(50, 95),
+        "prononciation": notation.score_prononciation(ecoute["mots"]),
+        "fluidite": notation.score_fluidite(ecoute["motsParMinute"], ecoute["nbPauses"], ecoute["nbHesitations"],
+                                            ecoute["dureeParoleSec"]),
+        "intonation": notation.score_intonation(ecoute["variationVoix"]),
+        "lexique": notation.score_lexique(texte, langue),
     }
+
+    # sans LanguageTool : critere non evalue
+    erreurs = []
+    try:
+        erreurs = await clients.corriger(texte, langue)
+        scores["grammaire"] = notation.score_grammaire(len(erreurs), len(ecoute["mots"]))
+    except httpx.HTTPError as erreur:
+        print("LanguageTool indisponible, grammaire non evaluee :", repr(erreur))
+
+    # sans MS2 : critere non evalue
+    hors_sujet = False
+    try:
+        consigne = await clients.lire_consigne(demande["sujetId"])
+        sujet = notation.score_sujet(await asyncio.to_thread(pertinence, consigne, texte))
+        hors_sujet = sujet < notation.SEUIL_SUJET
+        scores["coherence"] = notation.score_coherence(sujet, texte, langue)
+    except httpx.HTTPError as erreur:
+        print("contenu-service indisponible, coherence non evaluee :", repr(erreur))
+
+    scores = notation.finaliser(scores, niveau, hors_sujet)
     return {
-        "analyseId": str(uuid.uuid4()),
-        "enregistrementId": audio["enregistrementId"],
-        "apprenantId": audio["apprenantId"],
-        "langue": audio["langue"],
-        "niveau": audio["niveau"],
-        "contexte": audio["contexte"],
-        "examenId": audio["examenId"],
-        **scores,
-        "scoreGlobal": round(sum(scores.values()) / 6, 1),
-        "niveauEstime": audio["niveau"],
+        "transcription": texte,
+        "motsParMinute": ecoute["motsParMinute"],
+        "nbPauses": ecoute["nbPauses"],
+        "nbHesitations": ecoute["nbHesitations"],
+        "variationVoix": ecoute["variationVoix"],
+        "scores": scores,
+        "horsSujet": hors_sujet,
+        "mots": ecoute["mots"],
+        "erreurs": erreurs,
+        "feedback": rediger(scores, erreurs, ecoute, hors_sujet),
     }

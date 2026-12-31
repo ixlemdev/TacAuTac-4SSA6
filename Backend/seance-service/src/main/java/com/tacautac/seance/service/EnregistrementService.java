@@ -7,19 +7,24 @@ import com.tacautac.seance.entity.StatutAnalyse;
 import com.tacautac.seance.entity.StatutSeance;
 import com.tacautac.seance.repository.EnregistrementRepository;
 import com.tacautac.seance.repository.SeanceRepository;
+import com.tacautac.seance.securite.Acces;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
+import com.tacautac.seance.dto.AudioDto;
 import com.tacautac.seance.dto.AudioRecuEvent;
 import org.springframework.context.ApplicationEventPublisher;
 import com.tacautac.seance.dto.AnalyseTermineeEvent;
@@ -32,17 +37,19 @@ public class EnregistrementService {
     private final SeanceRepository seances;
     private final EnregistrementRepository enregistrements;
     private final ApplicationEventPublisher evenements;
+    private final Acces acces;
     private final Path dossierAudio;
     private final int dureeMaxSec;
 
     public EnregistrementService(SeanceRepository seances, EnregistrementRepository enregistrements,
-                                 ApplicationEventPublisher evenements,
+                                 ApplicationEventPublisher evenements, Acces acces,
                                  @Value("${tacautac.stockage.dossier-audio:./uploads/audio}") String dossierAudio,
                                  @Value("${tacautac.stockage.duree-max-sec:60}") int dureeMaxSec)
     {
         this.seances = seances;
         this.enregistrements = enregistrements;
         this.evenements = evenements;
+        this.acces = acces;
         this.dossierAudio = Path.of(dossierAudio);
         this.dureeMaxSec = dureeMaxSec;
     }
@@ -52,6 +59,7 @@ public class EnregistrementService {
         //la seance existe + pas terminee
         SeanceEntrainement seance = seances.findById(seanceId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Séance introuvable : " + seanceId));
+        acces.verifierProprietaire(seance.getApprenantId());
         if (seance.getStatut() == StatutSeance.TERMINEE) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "La séance est terminée");
         }
@@ -94,6 +102,11 @@ public class EnregistrementService {
 
     }
     @Transactional
+    public void corrigerNote(AnalyseTermineeEvent evenement) {
+        enregistrements.findById(evenement.enregistrementId())
+                .ifPresent(e -> e.noter(evenement.analyseId(), evenement.scoreGlobal()));
+    }
+    @Transactional
     public void noterEchec(AnalyseEchoueeEvent evenement) {
         Enregistrement enregistrement = enregistrements.findById(evenement.enregistrementId()).orElse(null);
         if (enregistrement == null || enregistrement.getStatutAnalyse() != StatutAnalyse.EN_ATTENTE) {
@@ -106,9 +119,9 @@ public class EnregistrementService {
     }
     @Transactional
     public void supprimer(Long id) {
-        Enregistrement enregistrement = enregistrements.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Enregistrement introuvable : " + id));
+        Enregistrement enregistrement = trouver(id);
         SeanceEntrainement seance = seances.findById(enregistrement.getSeanceId()).orElseThrow();
+        acces.verifierProprietaire(seance.getApprenantId());
 
         // effacer la ligne en base + disk
         enregistrements.delete(enregistrement);
@@ -126,6 +139,40 @@ public class EnregistrementService {
         // prevenir les autres services
         evenements.publishEvent(new EnregistrementSupprimeEvent(id, enregistrement.getAnalyseId(),
                 seance.getApprenantId()));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Enregistrement> lister(Long seanceId) {
+        SeanceEntrainement seance = seances.findById(seanceId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Séance introuvable : " + seanceId));
+        acces.verifierLecture(seance.getApprenantId());
+        return enregistrements.findBySeance_IdOrderByDateDepotAsc(seanceId);
+    }
+
+    @Transactional(readOnly = true)
+    public Enregistrement consulter(Long id) {
+        Enregistrement enregistrement = trouver(id);
+        acces.verifierLecture(enregistrement.getSeance().getApprenantId());
+        return enregistrement;
+    }
+
+    /** Apprenant, son formateur, ou MS-IA. */
+    @Transactional(readOnly = true)
+    public AudioDto audio(Long id) {
+        Enregistrement enregistrement = trouver(id);
+        if (!acces.aRole("SERVICE")) {
+            acces.verifierLecture(enregistrement.getSeance().getApprenantId());
+        }
+        Resource fichier = new FileSystemResource(dossierAudio.resolve(enregistrement.getCheminFichier()));
+        if (!fichier.exists()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Fichier audio introuvable : " + id);
+        }
+        return new AudioDto(fichier, enregistrement.getFormat().typeMime());
+    }
+
+    private Enregistrement trouver(Long id) {
+        return enregistrements.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Enregistrement introuvable : " + id));
     }
 
     private void effacer(String chemin) {

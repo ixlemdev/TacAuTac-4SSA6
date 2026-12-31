@@ -1,7 +1,10 @@
 package com.tacautac.seance.config;
 
+import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
@@ -16,8 +19,11 @@ public class OpenApiConfig {
                 .title("MS3 seance-service - Tac au Tac")
                 .version("0.0.1")
                 .description("Séances d'entraînement oral, dépôt et réécoute des enregistrements audio."))
-                // adresse relative : par la Gateway (8080) ou directement sur le port du service
-                .servers(List.of(new Server().url("/")));
+                // relative : Gateway ou acces direct
+                .servers(List.of(new Server().url("/")))
+                .components(new Components().addSecuritySchemes("bearerAuth", new SecurityScheme()
+                        .type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")))
+                .addSecurityItem(new SecurityRequirement().addList("bearerAuth"));
     }
 
 }

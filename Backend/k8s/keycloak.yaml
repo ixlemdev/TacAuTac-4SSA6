@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keycloak
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: keycloak }
+  template:
+    metadata:
+      labels: { app: keycloak }
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: keycloak
+          image: quay.io/keycloak/keycloak:26.8.4
+          imagePullPolicy: IfNotPresent
+          args: [start-dev, --import-realm]
+          ports: [{ containerPort: 8080 }]
+          env:
+            - { name: JAVA_OPTS_KC_HEAP, value: "-Xms128m -Xmx384m" }
+            - { name: KC_BOOTSTRAP_ADMIN_USERNAME, value: "admin" }
+            - { name: KC_BOOTSTRAP_ADMIN_PASSWORD, valueFrom: { secretKeyRef: { name: mots-de-passe, key: keycloak-admin } } }
+            - { name: KC_HOSTNAME, value: "http://localhost:8180" }
+            - { name: KC_HOSTNAME_BACKCHANNEL_DYNAMIC, value: "true" }
+          startupProbe: { tcpSocket: { port: 8080 }, periodSeconds: 5, timeoutSeconds: 5, failureThreshold: 60 }
+          readinessProbe: { tcpSocket: { port: 8080 }, periodSeconds: 10, timeoutSeconds: 5 }
+          livenessProbe: { tcpSocket: { port: 8080 }, periodSeconds: 10, failureThreshold: 3 }
+          resources:
+            requests: { memory: 450Mi, cpu: 50m }
+            limits: { memory: 800Mi }
+          volumeMounts:
+            - { name: realm, mountPath: /opt/keycloak/data/import }
+            - { name: theme, mountPath: /opt/keycloak/themes/tacautac/login }
+      volumes:
+        # realm, via kustomization.yaml
+        - name: realm
+          configMap: { name: keycloak-realm }
+        # theme
+        - name: theme
+          configMap:
+            name: keycloak-theme
+            items:
+              - { key: theme.properties, path: theme.properties }
+              - { key: tacautac.css, path: resources/css/tacautac.css }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak
+spec:
+  selector: { app: keycloak }
+  ports:
+    - { name: http, port: 8080, targetPort: 8080 }
+---
+# localhost:8180 pour le navigateur, keycloak:8080 pour les services
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak-externe
+spec:
+  type: LoadBalancer
+  selector: { app: keycloak }
+  ports:
+    - { name: http, port: 8180, targetPort: 8080 }

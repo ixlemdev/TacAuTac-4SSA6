@@ -1,0 +1,217 @@
+{
+  "realm": "tacautac",
+  "displayName": "Tac au Tac",
+  "loginTheme": "tacautac",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["fr"],
+  "defaultLocale": "fr",
+  "enabled": true,
+  "sslRequired": "external",
+  "roles": {
+    "realm": [
+      {
+        "name": "APPRENANT"
+      },
+      {
+        "name": "FORMATEUR"
+      },
+      {
+        "name": "ADMIN"
+      },
+      {
+        "name": "SERVICE",
+        "description": "Appels entre microservices (client credentials)"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "tacautac-front",
+      "name": "Front Angular",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": [
+        "http://localhost:4200/*"
+      ],
+      "webOrigins": [
+        "http://localhost:4200"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*"
+      }
+    },
+    {
+      "clientId": "gateway",
+      "name": "API Gateway",
+      "publicClient": false,
+      "secret": "gateway-secret-dev",
+      "rootUrl": "http://localhost:8080",
+      "baseUrl": "http://localhost:8080",
+      "adminUrl": "http://localhost:8080",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": true,
+      "redirectUris": [
+        "http://localhost:8080/*"
+      ],
+      "webOrigins": [
+        "http://localhost:8080"
+      ]
+    },
+    {
+      "clientId": "notification-service",
+      "name": "MS6 notification-service",
+      "publicClient": false,
+      "secret": "notification-secret-dev",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
+    },
+    {
+      "clientId": "progression-service",
+      "name": "MS5 progression-service",
+      "publicClient": false,
+      "secret": "progression-secret",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
+    },
+    {
+      "clientId": "analyse-service",
+      "name": "MS-IA analyse-service",
+      "publicClient": false,
+      "secret": "analyse-secret-dev",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
+    },
+    {
+      "clientId": "seance-service",
+      "name": "MS3 seance-service",
+      "publicClient": false,
+      "secret": "seance-secret-dev",
+      "rootUrl": "http://localhost:8083",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": true,
+      "redirectUris": [
+        "http://localhost:8083/*"
+      ],
+      "webOrigins": [
+        "http://localhost:8083"
+      ]
+    }
+  ],
+  "users": [
+    {
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "username": "apprenant1",
+      "email": "apprenant1@tacautac.test",
+      "emailVerified": true,
+      "firstName": "Nada",
+      "lastName": "Apprenant",
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "apprenant1",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "APPRENANT"
+      ]
+    },
+    {
+      "id": "a1b2c3d4-0002-4000-8000-000000000002",
+      "username": "apprenant2",
+      "email": "apprenant2@tacautac.test",
+      "emailVerified": true,
+      "firstName": "Sara",
+      "lastName": "Apprenant",
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "apprenant2",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "APPRENANT"
+      ]
+    },
+    {
+      "id": "f0f0f0f0-0001-4000-8000-000000000101",
+      "username": "formateur1",
+      "email": "formateur1@tacautac.test",
+      "emailVerified": true,
+      "firstName": "Sami",
+      "lastName": "Formateur",
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "formateur1",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "FORMATEUR"
+      ]
+    },
+    {
+      "id": "ad000000-0001-4000-8000-000000000201",
+      "username": "admin1",
+      "email": "admin1@tacautac.test",
+      "emailVerified": true,
+      "firstName": "Admin",
+      "lastName": "Test",
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin1",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ADMIN"
+      ]
+    },
+    {
+      "username": "service-account-notification-service",
+      "enabled": true,
+      "serviceAccountClientId": "notification-service",
+      "realmRoles": [
+        "SERVICE"
+      ]
+    },
+    {
+      "username": "service-account-seance-service",
+      "enabled": true,
+      "serviceAccountClientId": "seance-service",
+      "realmRoles": [
+        "SERVICE"
+      ]
+    },
+    {
+      "username": "service-account-progression-service",
+      "enabled": true,
+      "serviceAccountClientId": "progression-service",
+      "realmRoles": [
+        "SERVICE"
+      ]
+    },
+    {
+      "username": "service-account-analyse-service",
+      "enabled": true,
+      "serviceAccountClientId": "analyse-service",
+      "realmRoles": [
+        "SERVICE"
+      ]
+    }
+  ]
+}

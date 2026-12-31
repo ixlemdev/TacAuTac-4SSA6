@@ -1,0 +1,28 @@
+:root {
+  --keycloak-card-top-color: #1b6e53;
+  --pf-v5-global--primary-color--100: #1b6e53;
+  --pf-v5-global--active-color--100: #1b6e53;
+}
+.login-pf body {
+  background: #17352b;
+}
+#kc-header-wrapper {
+  color: #fff;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.pf-v5-c-login__main {
+  border-top-color: #1b6e53;
+}
+.pf-v5-c-button.pf-m-primary {
+  --pf-v5-c-button--m-primary--BackgroundColor: #1b6e53;
+  --pf-v5-c-button--m-primary--hover--BackgroundColor: #14543f;
+  --pf-v5-c-button--m-primary--focus--BackgroundColor: #14543f;
+  --pf-v5-c-button--m-primary--active--BackgroundColor: #14543f;
+}
+.pf-v5-c-form-control {
+  --pf-v5-c-form-control--focus-within--after--BorderBottomColor: #1b6e53;
+}
+input:focus-visible {
+  outline-color: #1b6e53;
+}

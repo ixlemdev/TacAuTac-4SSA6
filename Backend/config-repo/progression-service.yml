@@ -1,0 +1,120 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: progression-service
+
+  # H2
+  datasource:
+    url: jdbc:h2:file:${H2_DATA_DIR:./data}/tacautac_progression;MODE=MySQL;DB_CLOSE_DELAY=-1;AUTO_SERVER=TRUE
+    username: ${H2_USERNAME:sa}
+    password: ${H2_PASSWORD:}
+    driver-class-name: org.h2.Driver
+
+  h2:
+    console:
+      enabled: ${H2_CONSOLE_ENABLED:true}
+      path: /h2-console
+
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    show-sql: false
+
+  # Kafka
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    consumer:
+      group-id: progression-groupe
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      retries: 3
+      properties:
+        enable.idempotence: true
+
+  # OpenFeign
+  cloud:
+    openfeign:
+      circuitbreaker:
+        enabled: true
+
+  # Keycloak
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/tacautac}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/tacautac/protocol/openid-connect/certs}
+      client:
+        registration:
+          keycloak-service:
+            provider: keycloak
+            client-id: ${MS5_CLIENT_ID:progression-service}
+            client-secret: ${MS5_CLIENT_SECRET:progression-secret}
+            authorization-grant-type: client_credentials
+            scope: openid
+        provider:
+          keycloak:
+            token-uri: ${KEYCLOAK_TOKEN_URI:http://localhost:8180/realms/tacautac/protocol/openid-connect/token}
+
+# topics
+kafka:
+  topics:
+    analyse-terminee: analyse.terminee
+    analyse-validee: analyse.validee
+    examen-termine: examen.termine
+    enregistrement-supprime: enregistrement.supprime
+    niveau-estime-maj: niveau.estime.maj
+    alerte-creee: alerte.creee
+
+# Eureka
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URI:http://localhost:8761}/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${server.port}
+
+# Resilience4j
+resilience4j:
+  circuitbreaker:
+    instances:
+      profil-service:
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+        register-health-indicator: true
+  timelimiter:
+    instances:
+      profil-service:
+        timeout-duration: 3s
+
+# OpenAPI
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+# Actuator
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,circuitbreakers
+
+progression:
+  inactivite:
+    cron: "${INACTIVITE_CRON:0 0 8 * * *}"

@@ -1,8 +1,8 @@
 package com.tacautac.seance.dto;
 
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
 
-public record CreationSeanceRequest(@NotBlank String apprenantId, @NotNull Long sujetId, LocalDateTime dateDebut) {
+/** L'apprenant vient du jeton. examenId : seance liee a un examen de MS4. */
+public record CreationSeanceRequest(@NotNull Long sujetId, LocalDateTime dateDebut, Long examenId) {
 }

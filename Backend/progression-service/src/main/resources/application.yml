@@ -1,0 +1,115 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: progression-service
+  config:
+    import: "optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}"
+  datasource:
+    url: jdbc:h2:file:${H2_DATA_DIR:./data}/tacautac_progression;MODE=MySQL;DB_CLOSE_DELAY=-1;AUTO_SERVER=TRUE
+    driver-class-name: org.h2.Driver
+    username: ${H2_USERNAME:sa}
+    password: ${H2_PASSWORD:}
+  h2:
+    console:
+      enabled: ${H2_CONSOLE_ENABLED:true}
+      path: /h2-console
+  jackson:
+    deserialization:
+      # A2 possible (épreuve B1 ratée) : lu comme null
+      read-unknown-enum-values-as-null: true
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    show-sql: false
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    consumer:
+      group-id: progression-groupe
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+  cloud:
+    openfeign:
+      circuitbreaker:
+        enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER:http://localhost:8180/realms/tacautac}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/tacautac/protocol/openid-connect/certs}
+      client:
+        registration:
+          keycloak-service:
+            provider: keycloak
+            client-id: ${MS5_CLIENT_ID:progression-service}
+            client-secret: ${MS5_CLIENT_SECRET:progression-secret}
+            authorization-grant-type: client_credentials
+            scope: openid
+        provider:
+          keycloak:
+            token-uri: ${KEYCLOAK_TOKEN_URI:http://localhost:8180/realms/tacautac/protocol/openid-connect/token}
+
+eureka:
+  client:
+    enabled: ${EUREKA_ENABLED:true}
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+  instance:
+    prefer-ip-address: true
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      profil-service:
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+        register-health-indicator: true
+  timelimiter:
+    instances:
+      profil-service:
+        timeout-duration: 3s
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,circuitbreakers
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: progression-service
+    version: 1.0.0
+    description: "MS5 : suivi de la progression et niveau estimé"
+    team: Tac au Tac
+
+kafka:
+  topics:
+    analyse-terminee: analyse.terminee
+    analyse-validee: analyse.validee
+    examen-termine: examen.termine
+    enregistrement-supprime: enregistrement.supprime
+    niveau-estime-maj: niveau.estime.maj
+    alerte-creee: alerte.creee
+
+progression:
+  inactivite:
+    cron: "${INACTIVITE_CRON:0 0 8 * * *}"

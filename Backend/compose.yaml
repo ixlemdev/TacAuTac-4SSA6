@@ -1,0 +1,372 @@
+# Application complete. Profils facultatifs : supervision (Prometheus, Grafana), bases (Adminer, Mongo Express, H2)
+name: tacautac
+
+# variables communes aux services Spring
+x-environnement: &environnement
+  EUREKA_URL: http://eureka-server:8761/eureka
+  KAFKA_BOOTSTRAP: kafka:9092
+  KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/tacautac/protocol/openid-connect/certs
+  KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/tacautac/protocol/openid-connect/token
+  # limites de la JVM, sinon le conteneur depasse mem_limit
+  JAVA_TOOL_OPTIONS: -Xmx192m -XX:+UseSerialGC -XX:ActiveProcessorCount=2 -XX:MaxDirectMemorySize=48m
+  MALLOC_ARENA_MAX: 2
+  # UTC par defaut
+  TZ: Africa/Tunis
+  # detection rapide des arrets
+  EUREKA_CLIENT_REGISTRYFETCHINTERVALSECONDS: 5
+  EUREKA_CLIENT_INSTANCEINFOREPLICATIONINTERVALSECONDS: 5
+  EUREKA_INSTANCE_LEASERENEWALINTERVALINSECONDS: 5
+  EUREKA_INSTANCE_LEASEEXPIRATIONDURATIONINSECONDS: 15
+  SPRING_CLOUD_LOADBALANCER_CACHE_TTL: 5s
+
+# healthy = port ouvert
+x-verification: &verification
+  interval: 5s
+  timeout: 5s
+  retries: 60
+
+services:
+
+  # bases de donnees (MS2, MS5 et MS6 : H2 dans leur conteneur)
+  mysql:
+    image: mysql:8.4
+    command: --performance-schema=OFF --innodb-buffer-pool-size=64M
+    mem_limit: 600m
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - ./mysql-init:/docker-entrypoint-initdb.d:ro
+      - donnees-mysql:/var/lib/mysql
+    healthcheck:
+      <<: *verification
+      # derniere base creee par mysql-init
+      test: ["CMD-SHELL", "mysql -h 127.0.0.1 -uexamen_user -pexamen_pwd -e 'SELECT 1' tacautac_examen"]
+
+  mongodb:
+    image: mongo:8.0
+    command: --wiredTigerCacheSizeGB 0.25
+    mem_limit: 500m
+    volumes:
+      - donnees-mongo:/data/db
+    healthcheck:
+      <<: *verification
+      test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/27017"]
+
+  # infrastructure
+  kafka:
+    image: apache/kafka:3.9.1
+    mem_limit: 600m
+    environment:
+      KAFKA_HEAP_OPTS: -Xmx256m
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes:
+      # conserve les messages apres un redemarrage
+      - donnees-kafka:/var/lib/kafka/data
+    healthcheck:
+      <<: *verification
+      test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/9092"]
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4
+    command: start-dev --import-realm
+    mem_limit: 800m
+    ports:
+      - "127.0.0.1:8180:8080"
+    environment:
+      JAVA_OPTS_KC_HEAP: -Xms128m -Xmx384m
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      # emetteur fixe des jetons
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+    volumes:
+      # roles, clients et comptes de test
+      - ./keycloak:/opt/keycloak/data/import:ro
+      - ./keycloak-theme/tacautac:/opt/keycloak/themes/tacautac:ro
+    healthcheck:
+      <<: *verification
+      test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/8080"]
+
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    mem_limit: 100m
+    ports:
+      - "127.0.0.1:8025:8025"
+
+  languagetool:
+    image: erikvl87/languagetool:latest
+    mem_limit: 750m
+    environment:
+      Java_Xms: 128m
+      Java_Xmx: 384m
+
+  eureka-server:
+    build: ./eureka-server
+    image: ${DOCKER_USER:-tacautac}/eureka-server:1.0
+    mem_limit: 400m
+    ports:
+      - "127.0.0.1:8761:8761"
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx160m -XX:+UseSerialGC -XX:ActiveProcessorCount=2
+      MALLOC_ARENA_MAX: 2
+      EUREKA_SERVER_RESPONSECACHEUPDATEINTERVALMS: 3000
+      EUREKA_SERVER_EVICTIONINTERVALTIMERINMS: 5000
+      EUREKA_SERVER_ENABLESELFPRESERVATION: "false"
+    healthcheck:
+      <<: *verification
+      test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/8761"]
+
+  # seul point d'entree des API
+  api-gateway:
+    build: ./api-gateway
+    image: ${DOCKER_USER:-tacautac}/api-gateway:1.0
+    mem_limit: 550m
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      eureka-server: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+    environment:
+      <<: *environnement
+    healthcheck:
+      <<: *verification
+      test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/8080"]
+
+  # microservices
+  # MS1 (Nada)
+  profil-service:
+    build: ./profil-service
+    image: ${DOCKER_USER:-tacautac}/profil-service:1.0
+    mem_limit: 450m
+    restart: on-failure
+    depends_on:
+      mysql: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+      eureka-server: { condition: service_healthy }
+    environment:
+      <<: *environnement
+      DB_HOST: mysql
+      DB_USERNAME: profil_user
+      DB_PASSWORD: profil_pwd
+    healthcheck:
+      <<: *verification
+      test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/8081"]
+
+  # MS2 (Aziz)
+  contenu-service:
+    build: ./contenu-service
+    image: ${DOCKER_USER:-tacautac}/contenu-service:1.0
+    mem_limit: 450m
+    restart: on-failure
+    depends_on:
+      kafka: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+      eureka-server: { condition: service_healthy }
+    environment:
+      <<: *environnement
+      H2_DIR: /data
+    volumes:
+      - donnees-contenu:/data
+    healthcheck:
+      <<: *verification
+      test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/8082"]
+
+  # MS3 (Islem)
+  seance-service:
+    build: ./seance-service
+    image: ${DOCKER_USER:-tacautac}/seance-service:1.0
+    mem_limit: 450m
+    restart: on-failure
+    depends_on:
+      mysql: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+      eureka-server: { condition: service_healthy }
+    environment:
+      <<: *environnement
+      KEYCLOAK_CLIENT_SECRET: seance-secret-dev
+      DB_HOST: mysql
+      DB_USERNAME: seance_user
+      DB_PASSWORD: seance_pwd
+      AUDIO_DIR: /data/audio
+      DONNEES_DEMO: "false"
+    volumes:
+      - donnees-audio:/data/audio
+    healthcheck:
+      <<: *verification
+      test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/8083"]
+
+  # MS4 (Adem)
+  examen-service:
+    build: ./examen-service
+    image: ${DOCKER_USER:-tacautac}/examen-service:1.0
+    mem_limit: 450m
+    restart: on-failure
+    depends_on:
+      mysql: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+      eureka-server: { condition: service_healthy }
+    environment:
+      <<: *environnement
+      DB_HOST: mysql
+      DB_USERNAME: examen_user
+      DB_PASSWORD: examen_pwd
+    healthcheck:
+      <<: *verification
+      test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/8084"]
+
+  # MS5 (Ramez)
+  progression-service:
+    build: ./progression-service
+    image: ${DOCKER_USER:-tacautac}/progression-service:1.0
+    mem_limit: 450m
+    restart: on-failure
+    depends_on:
+      kafka: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+      eureka-server: { condition: service_healthy }
+    environment:
+      <<: *environnement
+      MS5_CLIENT_SECRET: progression-secret
+      H2_DATA_DIR: /data
+    volumes:
+      - donnees-progression:/data
+    healthcheck:
+      <<: *verification
+      test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/8085"]
+
+  # MS6 (Oumayma)
+  notification-service:
+    build: ./notification-service
+    image: ${DOCKER_USER:-tacautac}/notification-service:1.0
+    mem_limit: 450m
+    restart: on-failure
+    depends_on:
+      kafka: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+      eureka-server: { condition: service_healthy }
+    environment:
+      <<: *environnement
+      KEYCLOAK_CLIENT_SECRET: notification-secret-dev
+      H2_DIR: /data
+      MAIL_HOST: mailpit
+    volumes:
+      - donnees-notification:/data
+    healthcheck:
+      <<: *verification
+      test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/8086"]
+
+  # MS-IA
+  analyse-service:
+    build: ./analyse-service
+    image: ${DOCKER_USER:-tacautac}/analyse-service:1.0
+    mem_limit: 1900m
+    restart: on-failure
+    depends_on:
+      mongodb: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+      eureka-server: { condition: service_healthy }
+      languagetool: { condition: service_started }
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka
+      KAFKA_BOOTSTRAP: kafka:9092
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/tacautac/protocol/openid-connect/certs
+      KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/tacautac/protocol/openid-connect/token
+      KEYCLOAK_CLIENT_SECRET: analyse-secret-dev
+      MONGODB_URI: mongodb://mongodb:27017/tacautac_analyse
+      LANGUAGETOOL_URL: http://languagetool:8010
+    healthcheck:
+      <<: *verification
+      # 503 pendant le chargement des modeles
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8087/health')"]
+
+  # front
+  front:
+    build: ../Frontend
+    image: ${DOCKER_USER:-tacautac}/front:1.0
+    mem_limit: 100m
+    ports:
+      - "127.0.0.1:4200:80"
+    depends_on:
+      api-gateway: { condition: service_healthy }
+
+  # supervision
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    profiles: [supervision]
+    mem_limit: 300m
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./supervision/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  grafana:
+    image: grafana/grafana:12.1.1
+    profiles: [supervision]
+    mem_limit: 300m
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/provisioning/dashboards/contenu-service.json
+    volumes:
+      - ./contenu-service/supervision/grafana:/etc/grafana/provisioning:ro
+
+  # consultation des bases
+  adminer:
+    image: adminer:5
+    profiles: [bases]
+    mem_limit: 100m
+    ports:
+      - "127.0.0.1:8090:8080"
+    environment:
+      ADMINER_DEFAULT_SERVER: mysql
+
+  mongo-express:
+    image: mongo-express:1
+    profiles: [bases]
+    mem_limit: 150m
+    ports:
+      - "127.0.0.1:8091:8081"
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://mongodb:27017
+      ME_CONFIG_BASICAUTH: "false"
+      ME_CONFIG_BASICAUTH_ENABLED: "false"
+      ME_CONFIG_OPTIONS_READONLY: "true"
+    depends_on:
+      mongodb: { condition: service_healthy }
+
+  # copie des fichiers H2 : les originaux sont verrouilles par les services
+  h2-console:
+    image: ${DOCKER_USER:-tacautac}/contenu-service:1.0
+    profiles: [bases]
+    mem_limit: 200m
+    init: true
+    entrypoint: [bash, /reglages/lancer.sh]
+    ports:
+      - "127.0.0.1:8092:8092"
+    volumes:
+      - ./supervision/h2:/reglages:ro
+      - donnees-contenu:/bases/contenu:ro
+      - donnees-progression:/bases/progression:ro
+      - donnees-notification:/bases/notification:ro
+
+volumes:
+  donnees-mysql:
+  donnees-mongo:
+  donnees-kafka:
+  donnees-audio:
+  donnees-contenu:
+  donnees-progression:
+  donnees-notification:

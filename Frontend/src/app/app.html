@@ -1,0 +1,43 @@
+<div class="coquille">
+  <aside class="menu">
+    <div class="marque">
+      <span class="logo">T</span>
+      <div>
+        <strong>Tac au Tac</strong>
+        <small>S'entraîner à l'oral</small>
+      </div>
+    </div>
+
+    <nav>
+      @for (m of menu(); track m.lien) {
+        <a [routerLink]="m.lien" routerLinkActive="actif">{{ m.nom }}</a>
+      }
+      <a routerLink="/notifications" routerLinkActive="actif">
+        Notifications
+        @if (direct.nonLues()) { <span class="badge">{{ direct.nonLues() }}</span> }
+      </a>
+    </nav>
+
+    @if (!modeDev) {
+      <div class="pied">
+        <p>{{ utilisateurs.utilisateur().prenom }} {{ utilisateurs.utilisateur().nom }}<br />{{ utilisateurs.utilisateur().roles.join(', ') }}</p>
+        <button class="btn petit secondaire" type="button" (click)="session.deconnecter()">Se déconnecter</button>
+      </div>
+    }
+  </aside>
+
+  <div class="contenu">
+    @if (modeDev) {
+      <app-utilisateur-dev-bar />
+    }
+    <main>
+      @if (direct.derniere(); as n) {
+        <div class="alerte info"><strong>{{ n.titre }}</strong> {{ n.message }}
+          @if (n.lien) { <a [routerLink]="n.lien" (click)="direct.derniere.set(null)">Voir</a> }
+          <button class="btn petit secondaire" type="button" (click)="direct.derniere.set(null)">Fermer</button>
+        </div>
+      }
+      <router-outlet />
+    </main>
+  </div>
+</div>

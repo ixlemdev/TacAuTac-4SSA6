@@ -4,12 +4,8 @@ import org.springframework.cloud.loadbalancer.annotation.LoadBalancerClient;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Partie 3, question 3 : strategie Random appliquee uniquement a seance-service.
- * Les autres services gardent la strategie par defaut (Round Robin).
- *
- * Attention : la classe donnee dans "configuration" (RandomLoadBalancerConfig) ne porte PAS @Configuration.
- * Si elle l'avait, le scan de Spring l'enregistrerait dans le contexte principal
- * et Random s'appliquerait a tous les services.
+ * Random pour seance-service, Round Robin pour les autres.
+ * RandomLoadBalancerConfig ne doit pas porter @Configuration, sinon Random s'applique partout.
  */
 @Configuration
 @LoadBalancerClient(name = "seance-service", configuration = RandomLoadBalancerConfig.class)

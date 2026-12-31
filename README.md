@@ -31,17 +31,17 @@ Acteurs : apprenant, formateur, administrateur d'établissement. L'apprenant est
 | Frontend | Angular + MediaRecorder API | 4200 |
 | API Gateway | Spring Cloud Gateway | 8080 |
 | Eureka | Spring Cloud Netflix Eureka Server | 8761 |
-| Config Server | Spring Cloud Config, dossier `Backend/config-repo` | 8888 |
 | Keycloak | realm `tacautac` | 8180 |
 | Kafka | mode KRaft | 9092 |
 | MySQL | MS1, MS3, MS4 : un schéma et un utilisateur par service | 3306 |
 | H2 (mode fichier) | MS2, MS5, MS6 : base embarquée dans le service, fichiers dans `data/` | |
 | MongoDB | base `tacautac_analyse` (MS-IA) | 27017 |
-| Docker Compose | lancement global | |
+| LanguageTool, Mailpit | grammaire (MS-IA), e-mails de test (MS6) | 8010, 8025 |
+| Docker Compose ou Kubernetes | lancement global | |
 
 - Interactions (appels synchrones et topics Kafka) : [interactions.png](Documentation/Diagrams/interactions.png)
 - Tous les diagrammes : [Documentation/Diagrams](Documentation/Diagrams)
-- Dossier technique : [Markdown](Documentation/Dossier_Technique_TacAuTac.md), [Word](Documentation/Dossier_Technique_TacAuTac.docx), [PDF](Documentation/Dossier_Technique_TacAuTac.pdf)
+- Dossier technique : [Word](Documentation/Dossier_Technique_TacAuTac.docx)
 
 ## Structure du dépôt
 
@@ -52,30 +52,85 @@ TacAuTac-4SSA6/
 │   ├── progression-service/  notification-service/  analyse-service/
 │   ├── eureka-server/       annuaire des microservices (port 8761)
 │   ├── api-gateway/         point d'entrée unique (port 8080)
-│   └── mysql-init/          scripts SQL des bases MySQL et de leurs utilisateurs
+│   ├── keycloak/            realm tacautac exporté : rôles, clients, comptes de test
+│   ├── mysql-init/          scripts SQL des bases MySQL et de leurs utilisateurs
+│   ├── compose.yaml         toute l'application avec Docker Compose
+│   └── k8s/                 toute l'application avec Kubernetes
 ├── Frontend/                application Angular
 ├── Documentation/
-│   ├── Presentation/        support de la présentation
 │   ├── Diagrams/            diagrammes (PNG) et leurs sources
 │   ├── services/            fiches de conception des microservices (Word)
 │   ├── captures/            captures d'écran et extraits de logs des ateliers
-│   ├── postman/             collection Postman de l'atelier API Gateway
+│   ├── postman/             collections Postman et audio de test
 │   └── Dossier_Technique_TacAuTac.docx 
 └── README.md
 ```
 
 ## Lancement
 
-Prérequis : Java 17 pour les services Spring Boot, MySQL démarré dans XAMPP (port 3306) pour MS1, MS3 et MS4, Python 3.12 pour MS-IA. Les services en H2 (MS2, MS5, MS6) n'ont besoin d'aucune base à installer. Maven n'est pas nécessaire : chaque projet Spring Boot contient son Maven Wrapper (`mvnw`).
+Il faut seulement **Docker Desktop** (8 Go de mémoire pour Docker). Ni Java, ni Node, ni MySQL.
 
 ```bash
-cd Backend/seance-service
-./mvnw test                                    # test sur H2, sans MySQL
-EUREKA_ENABLED=false ./mvnw spring-boot:run    # démarre le service seul
+cd Backend
+docker compose up -d --build     # la première fois : long, les modèles d'IA sont téléchargés
 ```
 
-- Swagger de chaque service : `http://localhost:<port>/swagger-ui.html`
-- Sous Windows : `mvnw.cmd` au lieu de `./mvnw`.
+| Adresse | Contenu |
+| --- | --- |
+| http://localhost:4200 | l'application |
+| http://localhost:8080/swagger-ui.html | Swagger des 7 services, par la Gateway |
+| http://localhost:8761 | Eureka |
+| http://localhost:8180 | Keycloak (`admin` / `admin`) |
+| http://localhost:8025 | les e-mails envoyés par MS6 |
+
+Comptes de test : `apprenant1`, `apprenant2`, `formateur1`, `admin1` (mot de passe = nom du compte).
+
+Les microservices, les bases et Kafka ne publient aucun port : on passe toujours par la Gateway. Arrêter : `docker compose down` (avec `-v`, les données sont effacées aussi). Avec Prometheus (9090, MS2 et MS3) et Grafana (3000, MS2) : `docker compose --profile supervision up -d`. Pour voir le contenu des bases dans le navigateur, MySQL (8090), MongoDB (8091) et H2 (8092) : `docker compose --profile bases up -d`.
+
+![Grafana](Documentation/captures/supervision-grafana.png)
+
+### Le scénario complet
+
+| Étape | Qui | Page | Ce qui se passe |
+| --- | --- | --- | --- |
+| 1 | tous | connexion | Keycloak donne un jeton avec le rôle ; MS1 crée le profil |
+| 2 | admin | Établissements, Groupes | MS1 : un établissement, un groupe, son formateur, ses apprenants |
+| 3 | formateur | Sujets, Parcours | MS2 : une consigne, puis un exercice sur un critère |
+| 4 | apprenant | Mon profil | il accepte l'enregistrement de sa voix, sinon MS3 répond 403 |
+| 5 | apprenant | S'entraîner | MS3 demande le profil à MS1 et le sujet à MS2 (OpenFeign), garde l'audio, envoie `audio.recu` (Kafka) |
+| 6 | | | MS-IA écoute l'audio, le note (refus sous 10 secondes, 40 au plus si c'est hors sujet) et envoie `analyse.terminee` à MS3, MS4, MS5 et MS6 |
+| 7 | apprenant | Résultat | MS6 le prévient en direct ; il lit ses six notes et ses erreurs |
+| 8 | formateur | Suivi des groupes | il écoute, corrige la note ; `analyse.validee` met à jour MS3, MS4 et MS5 |
+| 9 | apprenant | Examen blanc | MS4 : deux prises de parole, une note sur 25 |
+| 10 | admin | Attestations | MS4 délivre un PDF, dont le code se vérifie sans compte |
+
+| Parler au micro | Le résultat, quelques secondes après |
+| --- | --- |
+| ![Enregistrement](Documentation/captures/front-enregistrement.png) | ![Résultat](Documentation/captures/front-resultat.png) |
+
+| Le formateur suit son groupe | L'examen blanc et son attestation |
+| --- | --- |
+| ![Suivi](Documentation/captures/front-suivi.png) | ![Examen](Documentation/captures/front-examen-resultat.png) |
+
+**Tester tout le scénario** : collection Postman [Scenario_complet](Documentation/postman/Scenario_complet.postman_collection.json), 36 requêtes par la Gateway. Dans Postman, choisir `reponse-teletravail.wav` dans les trois dépôts d'audio (onglet **Body**). En ligne de commande :
+
+```bash
+cd Documentation/postman
+docker run --rm --network host -v "$PWD":/etc/newman:ro postman/newman:6-alpine run Scenario_complet.postman_collection.json --working-dir /etc/newman
+```
+
+![Résultat du scénario](Documentation/captures/scenario-newman.png)
+
+Des voix prêtes à envoyer sont dans [`Documentation/audios-demo`](Documentation/audios-demo) : une ou deux par sujet, une hors sujet et une trop courte. Elles sont créées par la synthèse vocale de macOS.
+
+**Quand un service est arrêté**
+
+| Service arrêté | Ce qui se passe |
+| --- | --- |
+| MS-IA | le dépôt est accepté, l'audio attend dans Kafka et il est noté au redémarrage |
+| MS1 ou MS2 | MS3 répond 503 en expliquant pourquoi ; la synthèse de MS5 s'affiche sans les membres |
+| LanguageTool ou MS2 pendant l'analyse | la note est donnée sans la grammaire ou la cohérence |
+| MS3 pendant l'analyse | 3 essais, puis échec ; l'apprenant peut relancer |
 
 ## Découverte des services avec Eureka
 
@@ -127,7 +182,8 @@ Atelier n°6 « Implémentation API Gateway », réalisé par l'équipe : Nada M
 | `/api/notifications/**` | `lb://notification-service` |
 | `/api/analyses/**` | `lb://analyse-service` (MS-IA, Python) |
 
-- Routes chargées : http://localhost:8080/actuator/gateway/routes
+- Routes chargées : http://localhost:8080/actuator/gateway/routes (jeton `ADMIN`, ou profil `dev`)
+- Sécurité : la Gateway vérifie le jeton Keycloak (realm `tacautac`) et le transmet au service ; sans jeton, elle répond 401. Avec le profil Spring `dev`, aucun jeton n'est demandé
 - Configuration statique (adresse écrite en dur, Partie 2) puis dynamique avec Eureka (`lb://`, Partie 3) : voir l'historique git de la branche `atelier/gateway`.
 
 **Question 2.b : algorithme de load balancing par défaut.** Avec deux instances de `seance-service` (8083 et 8093), les logs de la Gateway montrent pour 10 requêtes : 8083, 8093, 8083, 8093… Chaque instance est choisie à tour de rôle : c'est **Round Robin** (`RoundRobinLoadBalancer`), la stratégie par défaut de Spring Cloud LoadBalancer. Extrait : [gateway-round-robin.txt](Documentation/captures/gateway-round-robin.txt).
@@ -165,11 +221,12 @@ L'atelier est appliqué à notre projet : `seance-service` (MS3) joue le rôle d
 
 | Méthode | URL | Description | Codes |
 | --- | --- | --- | --- |
-| GET | `/api/seances` | liste, filtres facultatifs `apprenantId`, `sujetId`, `statut` | 200 |
-| GET | `/api/seances/{id}` | une séance avec le profil et le sujet (2 appels Feign) | 200, 404, 502, 503 |
+| GET | `/api/seances` | historique paginé, filtres facultatifs `apprenantId`, `sujetId`, `statut`, `page`, `size` | 200, 400, 403 |
+| GET | `/api/seances/{id}` | une séance avec le profil et le sujet (2 appels Feign) | 200, 403, 404, 502, 503 |
 | POST | `/api/seances` | démarrer une séance (règles ci-dessous) | 201, 400, 403, 404, 409, 502, 503 |
-| PUT | `/api/seances/{id}` | changer `dateDebut`, ou clore avec `statut` = `TERMINEE` | 200, 400, 404, 409 |
-| DELETE | `/api/seances/{id}` | supprimer la séance et ses enregistrements | 204, 404 |
+| PUT | `/api/seances/{id}` | changer `dateDebut`, ou clore avec `statut` = `TERMINEE` | 200, 400, 403, 404, 409 |
+| PATCH | `/api/seances/{id}/statut` | clore la séance (`{"statut":"TERMINEE"}`) | 200, 403, 404, 409 |
+| DELETE | `/api/seances/{id}` | supprimer la séance et ses enregistrements | 204, 403, 404 |
 
 **Règles vérifiées au démarrage d'une séance**
 
@@ -189,7 +246,7 @@ L'atelier demande une contrainte d'unicité sur le couple. Ici un apprenant peut
 | Situation | Exception | Réponse |
 | --- | --- | --- |
 | profil ou sujet introuvable | `RessourceIntrouvableException`, créée par notre `ErrorDecoder` à partir du 404 | 404 |
-| service arrêté, absent d'Eureka ou trop lent (plus de 5 s) | `ServiceIndisponibleException`, créée par le fallback Feign | 503 |
+| service arrêté, absent d'Eureka ou trop lent (plus de 3 s) | `ServiceIndisponibleException`, créée par le fallback Feign | 503 |
 | JSON illisible pour le DTO | `DecodeException` | 502 |
 
 ![Dashboard Eureka](Documentation/captures/feign-eureka-dashboard.png)
@@ -226,7 +283,7 @@ L'atelier demande une contrainte d'unicité sur le couple. Ici un apprenant peut
 
 - **`ErrorDecoder` personnalisé** : `DecodeurErreursFeign` transforme les 404 distants en exception métier.
 
-**Lancer la démonstration**, une commande par terminal. L'API de `profil-service` est encore sur la branche `profil-service` de Nada : on la récupère dans un dossier à part.
+**Lancer la démonstration**, une commande par terminal. L'API de `profil-service` était alors sur la branche `profil-service` de Nada : on la récupérait dans un dossier à part.
 
 ```bash
 git fetch && git worktree add ../tacautac-profil origin/profil-service
@@ -249,7 +306,7 @@ curl -X PATCH http://localhost:8081/api/profils/$ID/consentement -H 'Content-Typ
 curl -i -X POST http://localhost:8083/api/seances -H 'Content-Type: application/json' -d "{\"apprenantId\":\"$ID\",\"sujetId\":1}"
 ```
 
-En mode `dev`, `seance-service` se présente à `profil-service` avec les en-têtes `X-Utilisateur-*` (voir `application.properties`). Avec Keycloak, ils seront remplacés par un jeton de service.
+Ces commandes datent d'avant l'atelier Keycloak. Depuis, `seance-service` demande un jeton et appelle les autres services avec un jeton de service : pour lancer la démonstration actuelle, voir [Docker et Docker Compose](#docker-et-docker-compose).
 
 ## Communication asynchrone avec Kafka
 
@@ -269,13 +326,19 @@ L'énoncé utilise RabbitMQ. Nous appliquons le même principe avec Kafka, le bu
 | Topic | Producteur | Consommateur | Quand |
 | --- | --- | --- | --- |
 | `audio.recu` | `seance-service` | `analyse-service` | un audio est déposé |
-| `analyse.terminee` | `analyse-service` | `seance-service` | l'audio a reçu ses scores |
-| `analyse.echouee` | `analyse-service` | `seance-service` | l'audio n'a pas pu être analysé |
-| `enregistrement.supprime` | `seance-service` | aucun pour l'instant | un audio est supprimé |
+| `analyse.terminee` | `analyse-service` | MS3, MS4, MS5, MS6 | l'audio a reçu ses scores |
+| `analyse.echouee` | `analyse-service` | MS3, MS4, MS6 | l'audio n'a pas pu être analysé |
+| `analyse.validee` | `analyse-service` | MS3, MS4, MS5, MS6 | le formateur a validé ou corrigé la note |
+| `enregistrement.supprime` | `seance-service` | MS-IA, MS5 | un audio est supprimé |
+| `examen.termine` | `examen-service` | MS5, MS6 | une épreuve est notée |
+| `niveau.estime.maj` | `progression-service` | MS1, MS6 | le niveau estimé a changé |
+| `alerte.creee` | `progression-service` | MS6 | un apprenant est en difficulté, ou a atteint son niveau |
+| `sujet.cree`, `sujet.archive` | `contenu-service` | personne pour l'instant | un sujet est créé ou archivé |
+| `audio.recu.DLT` | `analyse-service` | personne | l'analyse a échoué 3 fois, le message est mis de côté |
 
 Les messages sont en JSON simple, lisible en Java comme en Python. Ils contiennent l'identifiant de l'enregistrement, jamais le fichier audio.
 
-**Les scores sont simulés** : `analyse-service` attend 3 secondes puis tire les notes au hasard. La vraie analyse (Whisper, wav2vec 2.0) viendra plus tard, dans `app/analyse.py`.
+Pendant cet atelier, les scores étaient simulés. Depuis, `analyse-service` fait une vraie analyse de la voix : voir [son README](Backend/analyse-service/README.md).
 
 **API des enregistrements**
 
@@ -283,7 +346,8 @@ Les messages sont en JSON simple, lisible en Java comme en Python. Ils contienne
 | --- | --- | --- | --- |
 | POST | `/api/seances/{id}/enregistrements` | déposer un audio (`fichier`, `dureeSec`) | 202, 400, 404, 409, 413, 415 |
 | GET | `/api/seances/{id}/enregistrements` | audios d'une séance, avec leur statut et leur score | 200, 404 |
-| DELETE | `/api/enregistrements/{id}` | supprimer un audio et son fichier | 204, 404 |
+| GET | `/api/enregistrements/{id}/audio` | réécouter ou télécharger l'audio | 200, 403, 404 |
+| DELETE | `/api/enregistrements/{id}` | supprimer un audio et son fichier | 204, 403, 404 |
 
 **1. Dépôt d'un audio** : la réponse est `202 Accepted`, car l'analyse n'est pas encore faite.
 
@@ -312,9 +376,9 @@ Les messages sont en JSON simple, lisible en Java comme en Python. Ils contienne
 - Le message part seulement quand l'enregistrement est sauvegardé en base (`@TransactionalEventListener`).
 - Un résultat reçu deux fois n'est pris en compte qu'une fois (consommateur idempotent).
 
-**Pas encore fait** : renvoyer `audio.recu` si Kafka était arrêté pendant le dépôt (l'audio reste alors `EN_ATTENTE`), réessayer 3 fois une analyse en échec, relancer une analyse.
+**Limite connue** : si Kafka est arrêté pendant le dépôt, l'audio reste `EN_ATTENTE` (`audio.recu` n'est pas renvoyé).
 
-**Lancer la démonstration**, une commande par terminal, avec Docker démarré :
+**Lancer la démonstration**, une commande par terminal, avec Docker démarré (depuis l'atelier Keycloak, un jeton est demandé : voir plutôt [Docker et Docker Compose](#docker-et-docker-compose)) :
 
 ```bash
 # 1. Kafka (les fois suivantes : docker start tacautac-kafka)
@@ -333,6 +397,134 @@ Puis déposer un audio et regarder son statut quelques secondes après :
 curl -i -F "fichier=@mon-audio.wav;type=audio/wav" -F dureeSec=4 http://localhost:8083/api/seances/1/enregistrements
 curl http://localhost:8083/api/seances/1/enregistrements
 ```
+
+## Sécurité avec Keycloak
+
+Ateliers « Sécurisation d'une API Gateway avec Keycloak » et « Sécurisation d'un microservice », appliqués à la Gateway et à `seance-service` (MS3). La sécurité de la Gateway vient du travail d'Oumayma Bahba (branche `notification-projet`).
+
+Un utilisateur se connecte auprès de Keycloak et reçoit un jeton JWT, signé, valable 5 minutes. Il l'envoie à chaque requête. La Gateway le vérifie, puis le transmet au microservice, qui le vérifie aussi et regarde le rôle.
+
+| Énoncé | Notre projet |
+| --- | --- |
+| realm `JobBoardKeycloack` | realm `tacautac`, exporté dans [`Backend/keycloak/tacautac-realm.json`](Backend/keycloak/tacautac-realm.json) |
+| client `gateway` | client `gateway` (Client Credentials) |
+| client `candidat-service` | client `seance-service` : il sert à tester avec un utilisateur, et à MS3 pour obtenir son jeton de service |
+| rôles `user` et `admin` | rôles du realm : `APPRENANT`, `FORMATEUR`, `ADMIN`, et `SERVICE` pour les appels entre microservices |
+| utilisateurs Ahmed et Amine | `apprenant1`, `apprenant2`, `formateur1`, `admin1` (mot de passe = nom, comptes de test seulement) |
+
+**Qui peut faire quoi dans `seance-service`**
+
+| Action | APPRENANT | FORMATEUR | ADMIN | SERVICE (MS-IA) |
+| --- | --- | --- | --- | --- |
+| démarrer une séance, déposer un audio | oui, à son nom | non | non | non |
+| modifier, clore, supprimer | ses séances | non | non | non |
+| lire une séance | ses séances | apprenants de ses groupes | toutes | non |
+| écouter un audio | ses audios | apprenants de ses groupes | tous | oui |
+
+- Sans jeton, ou avec un jeton faux ou expiré : **401**. Avec un jeton valide mais pas le droit : **403**.
+- L'apprenant est lu dans le jeton, jamais dans la requête : personne ne peut ouvrir une séance au nom d'un autre.
+- Les groupes d'un formateur sont demandés à `profil-service`. S'il est arrêté : 503, et l'écoute est refusée.
+- Publics : Swagger, `/actuator/health` et `/actuator/info`. Les autres endpoints Actuator sont réservés à ADMIN.
+- `CorsConfig` autorise le Front (http://localhost:4200) à appeler la Gateway depuis le navigateur.
+
+![Swagger avec le bouton Authorize](Documentation/captures/keycloak-swagger-seance.png)
+
+## Docker et Docker Compose
+
+Ateliers « Micro Service avec Docker » et « Application multi-conteneurs ».
+
+`seance-service`, `eureka-server`, `api-gateway` et `analyse-service` ont chacun leur `Dockerfile`. Le jar est fabriqué dans un premier conteneur Maven : il n'y a ni Java ni Maven à installer.
+
+**`seance-service` seul** (base en mémoire, port 8093 de la machine vers le port 8083 du conteneur) :
+
+```bash
+cd Backend/seance-service
+docker build -t seance-service .
+docker run -d -p 8093:8083 --name seanceContainer -e SPRING_PROFILES_ACTIVE=h2 -e EUREKA_ENABLED=false -e SPRING_KAFKA_LISTENER_AUTO_STARTUP=false -e SPRING_KAFKA_ADMIN_AUTO_CREATE=false seance-service
+```
+
+**Tout ce qu'il faut à MS3, en une commande** ([`docker-compose.yml`](Backend/seance-service/docker-compose.yml) : MySQL, Kafka, Keycloak, Eureka, Gateway, MS1, MS2, MS3, MS-IA) :
+
+```bash
+cd Backend/seance-service
+docker compose up -d --build     # attendre environ une minute que les services soient dans Eureka
+docker compose down              # arrêter ; ajouter -v pour effacer aussi la base et les audios
+```
+
+| Adresse | Contenu |
+| --- | --- |
+| http://localhost:8761 | dashboard Eureka |
+| http://localhost:8080/swagger-ui.html | Swagger de tous les services, par la Gateway |
+| http://localhost:8180 | Keycloak (`admin` / `admin`) |
+
+Seuls ces trois ports sont ouverts : MS3 n'est accessible que par la Gateway. `depends_on` et `healthcheck` font démarrer chaque service quand ceux dont il a besoin sont prêts. La base et les audios sont dans des volumes : ils survivent à un redémarrage.
+
+![Eureka sous Docker](Documentation/captures/docker-eureka.png)
+
+**Tests** : collection Postman [Ateliers_Keycloak_Docker_MS3](Documentation/postman/Ateliers_Keycloak_Docker_MS3.postman_collection.json), 34 requêtes envoyées à la Gateway, des jetons jusqu'au score de MS-IA. Dans Postman, avant de lancer la collection : ouvrir « Deposer l'audio », onglet **Body**, choisir `voix-test.wav` sur la ligne `fichier`, puis enregistrer la requête. Sans ce fichier, le dépôt répond 400 et les requêtes suivantes échouent aussi. En ligne de commande :
+
+```bash
+cd Documentation/postman
+docker run --rm --network host -v "$PWD":/etc/newman:ro postman/newman:6-alpine run Ateliers_Keycloak_Docker_MS3.postman_collection.json --working-dir /etc/newman
+```
+
+![Parcours complet](Documentation/captures/keycloak-parcours-newman.png)
+
+**Docker Hub** : l'image de `seance-service` est publiée sur [ixlem/seance-service](https://hub.docker.com/r/ixlem/seance-service), pour les processeurs Intel et ARM (un Mac récent est en ARM, la plupart des serveurs sont en Intel).
+
+```bash
+docker login
+cd Backend/seance-service && docker buildx build --platform linux/amd64,linux/arm64 -t ixlem/seance-service:1.0 --push .
+```
+
+Sur n'importe quelle machine avec Docker, sans le code :
+
+```bash
+docker run -d -p 8083:8083 --name seanceContainer -e SPRING_PROFILES_ACTIVE=h2 -e EUREKA_ENABLED=false -e SPRING_KAFKA_LISTENER_AUTO_STARTUP=false -e SPRING_KAFKA_ADMIN_AUTO_CREATE=false ixlem/seance-service:1.0
+```
+
+## Kubernetes
+
+Docker Compose lance des conteneurs sur **une** machine. Kubernetes fait la même chose, et en plus il **surveille** : on lui dit « je veux 2 `seance-service` », et il en recrée un dès qu'il en manque.
+
+```bash
+cd Backend
+docker compose build      # fabriquer les images, si ce n'est pas déjà fait
+./k8s/demarrer.sh         # crée le cluster, y copie les images et lance tout
+```
+
+Le script crée un petit cluster (k3s) dans un seul conteneur Docker. Les adresses sont les mêmes qu'avec Compose, donc une seule des deux versions tourne à la fois.
+
+| Docker Compose | Kubernetes ([`Backend/k8s`](Backend/k8s)) |
+| --- | --- |
+| un service dans `compose.yaml` | un **Deployment** (combien de copies, quelle image) et un **Service** (une adresse fixe) |
+| MySQL, MongoDB, Kafka | un **StatefulSet** : le pod garde son nom et son disque |
+| `environment` | une **ConfigMap** pour les réglages, un **Secret** pour les mots de passe |
+| `volumes` | un **PersistentVolumeClaim** |
+| `ports` | un Service de type **LoadBalancer** |
+| `healthcheck` | **readinessProbe** (prêt à recevoir des demandes) et **livenessProbe** (sinon il est relancé) |
+| `depends_on` | un **initContainer** qui attend que les autres répondent |
+
+Résultats de nos essais avec 2 copies de `seance-service` : 200 demandes réparties à peu près en deux moitiés (101 et 99), aucune demande perdue quand une copie est tuée ou pendant une mise à jour, et les données restent quand MySQL est tué.
+
+![Pods et services](Documentation/captures/kubernetes-pods.png)
+
+![Eureka dans le cluster](Documentation/captures/kubernetes-eureka.png)
+
+**Voir et piloter les pods sans commande** : l'application gratuite [Headlamp](https://headlamp.dev) (`brew install --cask headlamp` sur Mac) trouve le cluster `tacautac` toute seule après `demarrer.sh`. Elle montre l'état, le processeur et la mémoire de chaque pod, et permet de supprimer un pod, d'ajouter une copie ou de redémarrer un service avec un bouton.
+
+![Pods et consommation dans Headlamp](Documentation/captures/kubernetes-headlamp.png)
+
+**À essayer** (`export KUBECONFIG=$PWD/k8s/kubeconfig.yaml` d'abord) :
+
+```bash
+kubectl -n tacautac get pods -o wide                                 # tout ce qui tourne
+kubectl -n tacautac delete $(kubectl -n tacautac get pods -l app=seance-service -o name | head -1)   # tuer une copie de MS3 : une autre arrive
+kubectl -n tacautac scale deployment seance-service --replicas=3     # une copie de plus, visible dans Eureka
+kubectl -n tacautac rollout restart deployment seance-service        # mise à jour sans coupure
+```
+
+Si le cluster intégré de Docker Desktop est activé (Settings, Kubernetes), `kubectl apply -k .` suffit en principe ; nous avons testé avec le script.
 
 ## Gestion de projet
 

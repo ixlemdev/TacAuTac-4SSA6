@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mongodb
+spec:
+  replicas: 1
+  serviceName: mongodb
+  selector:
+    matchLabels: { app: mongodb }
+  template:
+    metadata:
+      labels: { app: mongodb }
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: mongodb
+          image: mongo:8.0
+          imagePullPolicy: IfNotPresent
+          args: [--wiredTigerCacheSizeGB, "0.25", --bind_ip_all]
+          ports: [{ containerPort: 27017 }]
+          startupProbe: { tcpSocket: { port: 27017 }, periodSeconds: 5, timeoutSeconds: 5, failureThreshold: 60 }
+          readinessProbe: { tcpSocket: { port: 27017 }, periodSeconds: 10, timeoutSeconds: 5 }
+          livenessProbe: { tcpSocket: { port: 27017 }, periodSeconds: 10, failureThreshold: 3 }
+          resources:
+            requests: { memory: 150Mi, cpu: 50m }
+            limits: { memory: 500Mi }
+          volumeMounts:
+            - { name: donnees, mountPath: /data/db }
+  volumeClaimTemplates:
+    - metadata:
+        name: donnees
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: { requests: { storage: 1Gi } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongodb
+spec:
+  selector: { app: mongodb }
+  ports:
+    - { name: mongodb, port: 27017, targetPort: 27017 }

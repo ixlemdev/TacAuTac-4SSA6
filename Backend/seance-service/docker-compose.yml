@@ -1,0 +1,33 @@
+# MS3 et ses dependances. Application complete : ../compose.yaml
+name: tacautac-ms3
+
+services:
+  mysql:
+    extends: { file: ../compose.yaml, service: mysql }
+  mongodb:
+    extends: { file: ../compose.yaml, service: mongodb }
+  kafka:
+    extends: { file: ../compose.yaml, service: kafka }
+  keycloak:
+    extends: { file: ../compose.yaml, service: keycloak }
+  languagetool:
+    extends: { file: ../compose.yaml, service: languagetool }
+  eureka-server:
+    extends: { file: ../compose.yaml, service: eureka-server }
+  api-gateway:
+    extends: { file: ../compose.yaml, service: api-gateway }
+  seance-service:
+    extends: { file: ../compose.yaml, service: seance-service }
+  profil-service:
+    extends: { file: ../compose.yaml, service: profil-service }
+  contenu-service:
+    extends: { file: ../compose.yaml, service: contenu-service }
+  analyse-service:
+    extends: { file: ../compose.yaml, service: analyse-service }
+
+volumes:
+  donnees-mysql:
+  donnees-mongo:
+  donnees-kafka:
+  donnees-audio:
+  donnees-contenu:

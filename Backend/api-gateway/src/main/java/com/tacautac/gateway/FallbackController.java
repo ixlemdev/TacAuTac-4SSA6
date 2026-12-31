@@ -7,10 +7,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Mono;
 
-/**
- * Bonus de l'atelier : reponse de repli quand le circuit breaker de la route seance est ouvert
- * (ou quand l'appel a seance-service echoue). La Gateway repond tout de suite, sans solliciter le service.
- */
+/** Reponse de repli de la route seance (circuit ouvert ou appel en echec). */
 @RestController
 public class FallbackController {
 
