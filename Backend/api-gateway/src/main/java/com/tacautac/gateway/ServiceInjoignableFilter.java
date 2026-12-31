@@ -9,7 +9,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
-import java.net.ConnectException;
+import java.net.SocketException;
 
 /** Service arrete : repondre 503 (reessayez plus tard) plutot que 500 (erreur interne). */
 @Component
@@ -17,7 +17,7 @@ public class ServiceInjoignableFilter implements GlobalFilter, Ordered {
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
-        return chain.filter(exchange).onErrorMap(ConnectException.class,
+        return chain.filter(exchange).onErrorMap(SocketException.class,
                 e -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Service momentanement injoignable", e));
     }
 
