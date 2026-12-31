@@ -6,7 +6,7 @@ set -e
 cd "$(dirname "$0")/.."
 
 echo "1. Arreter la version Docker Compose : elle utilise les memes ports (ses donnees sont gardees)"
-docker compose stop
+docker compose --profile "*" stop
 
 echo "2. Creer ou relancer le cluster"
 docker start tacautac-k8s 2>/dev/null || docker run -d --name tacautac-k8s --hostname tacautac-k8s --privileged --tmpfs /run --tmpfs /var/run \

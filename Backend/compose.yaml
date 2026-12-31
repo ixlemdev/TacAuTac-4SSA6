@@ -5,6 +5,7 @@
 # Eureka : http://localhost:8761    Keycloak : http://localhost:8180 (admin / admin)    E-mails : http://localhost:8025
 # Arreter : docker compose down     (ajouter -v pour effacer aussi les donnees)
 # Avec Prometheus et Grafana : docker compose --profile supervision up -d
+# Voir le contenu des bases : docker compose --profile bases up -d
 name: tacautac
 
 # reglages communs aux services Spring ; dans Docker, "localhost" est remplace par le nom du conteneur
@@ -334,6 +335,49 @@ services:
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/provisioning/dashboards/contenu-service.json
     volumes:
       - ./contenu-service/supervision/grafana:/etc/grafana/provisioning:ro
+
+  # ---------- Voir le contenu des bases (facultatif : --profile bases) ----------
+  # MySQL (MS1, MS3, MS4) : http://localhost:8090
+  adminer:
+    image: adminer:5
+    profiles: [bases]
+    mem_limit: 100m
+    ports:
+      - "127.0.0.1:8090:8080"
+    environment:
+      ADMINER_DEFAULT_SERVER: mysql
+
+  # MongoDB (MS-IA), en lecture seule : http://localhost:8091
+  mongo-express:
+    image: mongo-express:1
+    profiles: [bases]
+    mem_limit: 150m
+    ports:
+      - "127.0.0.1:8091:8081"
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://mongodb:27017
+      ME_CONFIG_BASICAUTH: "false"
+      ME_CONFIG_BASICAUTH_ENABLED: "false"
+      ME_CONFIG_OPTIONS_READONLY: "true"
+    depends_on:
+      mongodb: { condition: service_healthy }
+
+  # H2 (MS2, MS5, MS6), en lecture seule : http://localhost:8092
+  # un service garde sa base H2 pour lui tant qu'il tourne : on ouvre une copie, refaite toutes les 10 secondes
+  # (la console H2 est deja dans l'image de MS2)
+  h2-console:
+    image: ${DOCKER_USER:-tacautac}/contenu-service:1.0
+    profiles: [bases]
+    mem_limit: 200m
+    init: true
+    entrypoint: [bash, /reglages/lancer.sh]
+    ports:
+      - "127.0.0.1:8092:8092"
+    volumes:
+      - ./supervision/h2:/reglages:ro
+      - donnees-contenu:/bases/contenu:ro
+      - donnees-progression:/bases/progression:ro
+      - donnees-notification:/bases/notification:ro
 
 volumes:
   donnees-mysql:

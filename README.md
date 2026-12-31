@@ -85,7 +85,7 @@ docker compose up -d --build     # la première fois : long, les modèles d'IA s
 
 Comptes de test : `apprenant1`, `apprenant2`, `formateur1`, `admin1` (mot de passe = nom du compte).
 
-Les microservices, les bases et Kafka ne publient aucun port : on passe toujours par la Gateway. Arrêter : `docker compose down` (avec `-v`, les données sont effacées aussi). Avec Prometheus (9090, MS2 et MS3) et Grafana (3000, MS2) : `docker compose --profile supervision up -d`.
+Les microservices, les bases et Kafka ne publient aucun port : on passe toujours par la Gateway. Arrêter : `docker compose down` (avec `-v`, les données sont effacées aussi). Avec Prometheus (9090, MS2 et MS3) et Grafana (3000, MS2) : `docker compose --profile supervision up -d`. Pour voir le contenu des bases dans le navigateur, MySQL (8090), MongoDB (8091) et H2 (8092) : `docker compose --profile bases up -d`.
 
 ![Grafana](Documentation/captures/supervision-grafana.png)
 
