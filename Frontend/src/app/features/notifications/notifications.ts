@@ -41,7 +41,7 @@ const JOURS = [['MONDAY', 'Lun'], ['TUESDAY', 'Mar'], ['WEDNESDAY', 'Mer'], ['TH
           <p><label><input type="checkbox" name="mail" [(ngModel)]="p.emailActif" /> Aussi par e-mail</label></p>
           <p><label><input type="checkbox" name="direct" [(ngModel)]="p.tempsReelActif" /> En direct dans l'application</label></p>
           @for (t of types; track t) {
-            <p><label><input type="checkbox" [name]="t" [checked]="!p.typesDesactives.includes(t)" (change)="basculer(p, t)" /> {{ t }}</label></p>
+            <p><label><input type="checkbox" [name]="t" [checked]="!p.typesDesactives.includes(t)" (change)="basculer(p, t)" /> {{ nomType[t] ?? t }}</label></p>
           }
           <button class="btn" type="submit">Enregistrer</button>
         </form>
@@ -63,6 +63,16 @@ export class Notifications extends PageBase implements OnInit {
   private readonly direct = inject(NotificationsDirectService);
   private readonly router = inject(Router);
   protected readonly types = TYPES_NOTIFICATION;
+  protected readonly nomType: Record<string, string> = {
+    FEEDBACK_PRET: 'Feedback prêt',
+    ANALYSE_ECHOUEE: 'Analyse impossible',
+    NOTE_VALIDEE: 'Note validée par le formateur',
+    EPREUVE_TERMINEE: 'Épreuve terminée',
+    NIVEAU_ATTEINT: 'Niveau atteint',
+    ALERTE_APPRENANT: 'Alerte sur un apprenant',
+    RAPPEL_ENTRAINEMENT: "Rappel d'entraînement",
+    MESSAGE_ADMIN: "Message de l'administrateur",
+  };
   protected readonly jours = JOURS;
   protected readonly liste = signal<Notification[]>([]);
   protected readonly preferences = signal<Preferences | null>(null);

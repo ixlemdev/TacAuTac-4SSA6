@@ -22,14 +22,20 @@ export class NotificationsDirectService {
     this.actualiser();
     // EventSource ne sait pas envoyer de jeton : on lit le flux avec fetch
     while (true) {
+      // page quittée ou rechargée : fermer le flux, sinon il occupe une des 6 connexions que le navigateur accorde à la Gateway
+      const arret = new AbortController();
+      const fermer = () => arret.abort();
+      window.addEventListener('pagehide', fermer, { once: true });
       try {
         const reponse = await fetch(`${environment.apiUrl}/api/notifications/flux`, {
+          signal: arret.signal,
           headers: { Authorization: `Bearer ${await this.session.jeton()}`, Accept: 'text/event-stream' },
         });
         if (reponse.ok && reponse.body) await this.lire(reponse.body);
       } catch {
         /* MS6 arrêté : nouvel essai plus bas */
       }
+      window.removeEventListener('pagehide', fermer);
       await new Promise((r) => setTimeout(r, 5000));
       this.actualiser();
     }
