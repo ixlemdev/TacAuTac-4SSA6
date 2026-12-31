@@ -22,6 +22,13 @@ public class AnalyseConsumer {
         enregistrementService.noterAnalyse(evenement);
     }
 
+    // le formateur a corrige la note : meme message que analyse.terminee, avec le nouveau score
+    @KafkaListener(topics = "analyse.validee", groupId = "seance-service")
+    public void analyseValidee(AnalyseTermineeEvent evenement) {
+        System.out.println("Message reçu de analyse.validee : " + evenement);
+        enregistrementService.corrigerNote(evenement);
+    }
+
     @KafkaListener(topics = "analyse.echouee", groupId = "seance-service")
     public void analyseEchouee(AnalyseEchoueeEvent evenement) {
         System.out.println("Message reçu de analyse.echouee : " + evenement);

@@ -102,6 +102,11 @@ public class EnregistrementService {
 
     }
     @Transactional
+    public void corrigerNote(AnalyseTermineeEvent evenement) {
+        enregistrements.findById(evenement.enregistrementId())
+                .ifPresent(e -> e.noter(evenement.analyseId(), evenement.scoreGlobal()));
+    }
+    @Transactional
     public void noterEchec(AnalyseEchoueeEvent evenement) {
         Enregistrement enregistrement = enregistrements.findById(evenement.enregistrementId()).orElse(null);
         if (enregistrement == null || enregistrement.getStatutAnalyse() != StatutAnalyse.EN_ATTENTE) {
