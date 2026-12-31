@@ -15,7 +15,7 @@ import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.stereotype.Component;
 
-/** 401 et 403 de Spring Security au format ProblemDetail, comme les autres erreurs. */
+/** 401 et 403 au format ProblemDetail. */
 @Component
 public class ErreursSecurite implements AuthenticationEntryPoint, AccessDeniedHandler {
 

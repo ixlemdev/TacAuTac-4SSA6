@@ -10,9 +10,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
-/**
- * Consommateurs Kafka de MS5 (4 topics entrants selon Presentation_TacAuTac.pptx.pdf).
- */
 @Component
 @RequiredArgsConstructor
 @Slf4j

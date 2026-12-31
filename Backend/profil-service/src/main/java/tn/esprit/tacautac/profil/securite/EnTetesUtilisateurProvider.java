@@ -9,13 +9,7 @@ import java.util.Arrays;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/**
- * Profil "dev" uniquement : lit l'utilisateur dans des en-têtes HTTP pour tester sans Keycloak.
- *   X-Utilisateur-Id     : identifiant (futur sub Keycloak), obligatoire
- *   X-Utilisateur-Roles  : rôles séparés par des virgules, ex. APPRENANT ou FORMATEUR,ADMIN
- *   X-Utilisateur-Nom, X-Utilisateur-Prenom, X-Utilisateur-Email : facultatifs
- * Hors profil "dev", c'est JwtUtilisateurProvider (JWT Keycloak) qui est utilisé.
- */
+/** Profil dev : X-Utilisateur-Id (obligatoire), -Roles (séparés par des virgules), -Nom, -Prenom, -Email. */
 @Component
 @Profile("dev")
 public class EnTetesUtilisateurProvider implements UtilisateurCourantProvider {

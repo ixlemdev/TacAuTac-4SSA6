@@ -5,9 +5,6 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/**
- * DTO simplifié représentant un membre de groupe retourné par MS1 (profil-service).
- */
 @Data
 @Builder
 @NoArgsConstructor

@@ -1,4 +1,3 @@
-"""Expliquer les scores a l'apprenant : ce qui va, ce qu'il faut travailler, et les phrases corrigees."""
 from app.notation import CRITERES
 
 CONSEILS = {
@@ -22,7 +21,7 @@ NOMS = {"prononciation": "prononciation", "fluidite": "fluidité", "intonation":
 
 def rediger(scores: dict, erreurs: list[dict], ecoute: dict, hors_sujet: bool = False) -> dict:
     forts = [CONSEILS[critere][0] for critere in CRITERES if scores[critere] is not None and scores[critere] >= 70]
-    # le critere le plus faible en premier
+    # le plus faible en premier
     faibles = sorted((critere for critere in CRITERES if scores[critere] is not None and scores[critere] < 70),
                      key=lambda critere: scores[critere])
     texte = (f"Score global : {scores['global']}/100, niveau estimé {scores['niveauEstime']}. "

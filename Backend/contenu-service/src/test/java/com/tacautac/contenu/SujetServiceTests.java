@@ -29,7 +29,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
-/** Règles métier des sujets, sans Spring ni base. */
 @ExtendWith(MockitoExtension.class)
 class SujetServiceTests {
 

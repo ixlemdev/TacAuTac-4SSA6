@@ -5,8 +5,7 @@ import { environment } from '../../environments/environment';
 import { SessionService } from './session.service';
 import { UtilisateurDevService } from './utilisateur-dev.service';
 
-// Avec Keycloak : chaque appel /api reçoit "Authorization: Bearer <jwt>".
-// En mode dev : les en-têtes lus par EnTetesUtilisateurProvider (backend).
+// Keycloak : Bearer. Mode dev : en-têtes X-Utilisateur-*.
 export const enTetesInterceptor: HttpInterceptorFn = (req, next) => {
   if (!req.url.includes('/api/')) {
     return next(req);
@@ -17,7 +16,7 @@ export const enTetesInterceptor: HttpInterceptorFn = (req, next) => {
     );
   }
   const u = inject(UtilisateurDevService).utilisateur();
-  // Attention : pas d'accents dans le nom/prénom (les en-têtes HTTP les gèrent mal)
+  // pas d'accents dans les en-têtes HTTP
   return next(
     req.clone({
       setHeaders: {

@@ -1,4 +1,3 @@
-# un espace a part pour l'application : tout s'efface avec "kubectl delete namespace tacautac"
 apiVersion: v1
 kind: Namespace
 metadata:

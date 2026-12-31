@@ -44,7 +44,7 @@
     },
     {
       "clientId": "gateway",
-      "name": "API Gateway (atelier Keycloak)",
+      "name": "API Gateway",
       "publicClient": false,
       "secret": "gateway-secret-dev",
       "rootUrl": "http://localhost:8080",
@@ -89,7 +89,7 @@
     },
     {
       "clientId": "seance-service",
-      "name": "MS3 seance-service (atelier Keycloak)",
+      "name": "MS3 seance-service",
       "publicClient": false,
       "secret": "seance-secret-dev",
       "rootUrl": "http://localhost:8083",

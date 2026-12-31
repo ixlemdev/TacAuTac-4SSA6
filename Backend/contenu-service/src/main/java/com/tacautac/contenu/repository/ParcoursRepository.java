@@ -9,7 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface ParcoursRepository extends JpaRepository<Parcours, Long> {
 
-    /** Les deux filtres sont facultatifs : un filtre null est ignoré. */
+    /** Filtre null = ignoré. */
     @Query("""
             select p from Parcours p
             where (:langue is null or p.langue = :langue)

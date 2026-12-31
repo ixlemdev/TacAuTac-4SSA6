@@ -16,7 +16,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** Données de démonstration, insérées au premier démarrage (base vide). DONNEES_DEMO=false pour ne pas les créer. */
+/** Insérées si la base est vide. DONNEES_DEMO=false pour désactiver. */
 @Configuration
 @ConditionalOnProperty(name = "tacautac.donnees-demo", havingValue = "true", matchIfMissing = true)
 public class DonneesDemo {

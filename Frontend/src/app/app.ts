@@ -8,7 +8,6 @@ import { SessionService } from './core/session.service';
 import { UtilisateurDevService } from './core/utilisateur-dev.service';
 import { UtilisateurDevBar } from './shared/utilisateur-dev-bar';
 
-// Le menu : chaque rôle voit seulement ses pages
 const MENU: { lien: string; nom: string; roles: RoleMetier[] }[] = [
   { lien: '/profil', nom: 'Mon profil', roles: ['APPRENANT', 'FORMATEUR', 'ADMIN'] },
   { lien: '/entrainement', nom: "S'entraîner", roles: ['APPRENANT'] },
@@ -45,9 +44,8 @@ export class App {
     if (this.utilisateurs.estFormateur() && !this.utilisateurs.estApprenant()) this.preparerFormateur();
   }
 
-  // Première connexion d'un formateur : sa fiche est créée dans MS1 sans rien lui demander,
-  // pour que l'administrateur puisse le choisir dans un groupe. MS1 exige une langue et un
-  // niveau : on envoie des valeurs par défaut, elles ne servent pas pour un formateur.
+  // Sans profil dans MS1, un formateur ne peut pas être rattaché à un groupe.
+  // Langue et niveau sont obligatoires côté MS1, mais inutilisés pour lui.
   private preparerFormateur(): void {
     this.profils.moi().subscribe({
       error: (e) => {

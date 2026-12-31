@@ -7,7 +7,7 @@ import {
   UtilisateurDevService,
 } from '../core/utilisateur-dev.service';
 
-// Barre du haut (mode dev seulement) : choisir "qui je suis" sans Keycloak.
+// mode dev uniquement
 @Component({
   selector: 'app-utilisateur-dev-bar',
   imports: [FormsModule],
@@ -74,7 +74,6 @@ export class UtilisateurDevBar {
   choisir(u: UtilisateurDev): void {
     this.service.changer(u);
     this.brouillon = { ...u, roles: [...u.roles] };
-    // on recharge la page pour que chaque écran relise les données avec le nouvel utilisateur
     location.reload();
   }
 

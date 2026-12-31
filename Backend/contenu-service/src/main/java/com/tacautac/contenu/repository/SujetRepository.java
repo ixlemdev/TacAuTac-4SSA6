@@ -12,7 +12,7 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface SujetRepository extends JpaRepository<Sujet, Long> {
 
-    /** Sujets actifs. Les quatre filtres sont facultatifs : un filtre null est ignoré. */
+    /** Sujets actifs. Filtre null = ignoré. */
     @Query("""
             select s from Sujet s
             where s.actif = true
@@ -23,7 +23,6 @@ public interface SujetRepository extends JpaRepository<Sujet, Long> {
             order by s.id""")
     Page<Sujet> rechercher(Langue langue, NiveauCecrl niveau, TypeTache type, String certification, Pageable page);
 
-    /** Identifiants des sujets actifs parmi lesquels tirer au sort. */
     @Query("""
             select s.id from Sujet s
             where s.actif = true and s.langue = :langue and s.niveau = :niveau

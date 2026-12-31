@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 
-/** Désactivées dans les tests, qui appellent directement les services. */
+/** Désactivées dans les tests. */
 @Configuration
 @EnableScheduling
 @ConditionalOnProperty(name = "tacautac.taches.actives", matchIfMissing = true)

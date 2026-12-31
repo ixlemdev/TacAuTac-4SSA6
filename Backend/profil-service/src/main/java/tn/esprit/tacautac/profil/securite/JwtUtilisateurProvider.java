@@ -7,7 +7,6 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Component;
 import tn.esprit.tacautac.profil.exception.NonAuthentifieException;
 
-/** Lit l'utilisateur dans le JWT Keycloak validé par Spring Security. */
 @Component
 @Profile("!dev")
 public class JwtUtilisateurProvider implements UtilisateurCourantProvider {

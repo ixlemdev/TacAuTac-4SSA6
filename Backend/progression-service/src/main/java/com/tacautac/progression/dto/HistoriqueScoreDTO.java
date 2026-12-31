@@ -9,9 +9,6 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
-/**
- * DTO HistoriqueScore : données retournées par l'API REST.
- */
 @Data
 @Builder
 @NoArgsConstructor

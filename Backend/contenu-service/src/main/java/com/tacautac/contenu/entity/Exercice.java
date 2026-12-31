@@ -48,7 +48,7 @@ public class Exercice {
         this.ordre = ordre;
     }
 
-    /** Sans ordre, l'exercice garde sa position. */
+    /** Sans ordre : position inchangée. */
     public void modifier(Sujet sujet, String titre, Critere critereCible, Integer ordre) {
         this.sujet = sujet;
         this.titre = titre;

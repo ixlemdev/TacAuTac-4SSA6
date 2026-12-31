@@ -23,10 +23,7 @@ public class KafkaConfig {
     @Value("${spring.kafka.bootstrap-servers:localhost:9092}")
     private String bootstrapServers;
 
-    /**
-     * Convertit les messages JSON reçus en String (StringDeserializer)
-     * vers le type cible de chaque @KafkaListener, sans dépendre des en-têtes __TypeId__.
-     */
+    /** Conversion selon le type du @KafkaListener, sans en-têtes __TypeId__. */
     @Bean
     public StringJsonMessageConverter stringJsonMessageConverter(ObjectMapper objectMapper) {
         return new StringJsonMessageConverter(objectMapper);

@@ -43,13 +43,12 @@ public class RappelService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Aucun rappel programmé")));
     }
 
-    /** L'apprenant vient de s'entraîner : pas de rappel aujourd'hui. */
+    /** Pas de rappel aujourd'hui. */
     @Transactional
     public void noterActivite(String apprenantId) {
         rappels.findByApprenantId(apprenantId).ifPresent(rappel -> rappel.noterActivite(LocalDateTime.now()));
     }
 
-    /** Appelée chaque minute par TachesPlanifiees. */
     @Transactional
     public void envoyerRappels(LocalDateTime maintenant) {
         for (RappelEntrainement rappel : rappels.findByActifTrue()) {

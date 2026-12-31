@@ -15,7 +15,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
-/** Un formateur ne voit que les apprenants et les groupes dont il s'occupe (groupes demandés à MS1). */
 @Service
 @RequiredArgsConstructor
 public class AccesService {
@@ -23,7 +22,7 @@ public class AccesService {
     private final ProfilFeignClient profilClient;
     private final AlerteRepository alerteRepo;
 
-    /** L'apprenant lui-même, un ADMIN, ou un FORMATEUR qui a cet apprenant dans un de ses groupes. */
+    /** L'apprenant, un ADMIN, ou un FORMATEUR de son groupe. */
     public void verifierApprenant(String apprenantId) {
         Authentication utilisateur = utilisateur();
         if (utilisateur.getName().equals(apprenantId) || aRole(utilisateur, "ADMIN")) {
@@ -42,7 +41,7 @@ public class AccesService {
         }
     }
 
-    /** Si MS1 est arrêté, on laisse passer : la synthèse sera vide, sans aucune donnée d'apprenant. */
+    /** MS1 arrêté : accès autorisé, la synthèse sera vide. */
     public void verifierGroupe(Long groupeId) {
         Authentication utilisateur = utilisateur();
         if (aRole(utilisateur, "ADMIN")) {

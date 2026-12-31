@@ -9,11 +9,11 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** Sujets de départ, insérés au premier démarrage (base vide), pour que MS3 et MS4 soient testables. */
+/** Insérés si la base est vide. */
 @Configuration
 public class DonneesDemo {
 
-    /** Compte formateur1 du realm Keycloak de test. */
+    /** sub de formateur1. */
     private static final String FORMATEUR = "f0f0f0f0-0001-4000-8000-000000000101";
 
     @Bean

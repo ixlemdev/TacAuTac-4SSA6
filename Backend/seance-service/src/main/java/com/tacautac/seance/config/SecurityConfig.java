@@ -16,14 +16,13 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
 
-/** Atelier Keycloak : chaque requete doit porter un jeton JWT du realm tacautac, sauf la documentation et la sante. */
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
 
     private static final String[] PUBLIC = {
             "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/actuator/health", "/actuator/info",
-            // Prometheus n'a pas de jeton ; ni la Gateway ni Docker ne publient cette adresse
+            // Prometheus n'a pas de jeton
             "/actuator/prometheus"
     };
 
@@ -32,7 +31,6 @@ public class SecurityConfig {
         http.csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        // page d'erreur d'une requete deja controlee
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(PUBLIC).permitAll()
                         .requestMatchers("/actuator/**").hasRole("ADMIN")
@@ -41,7 +39,7 @@ public class SecurityConfig {
         return http.build();
     }
 
-    /** Keycloak range les roles dans realm_access.roles ; Spring attend des roles nommes ROLE_xxx. */
+    /** realm_access.roles -> ROLE_xxx */
     private static JwtAuthenticationConverter convertisseurRoles() {
         JwtAuthenticationConverter convertisseur = new JwtAuthenticationConverter();
         convertisseur.setJwtGrantedAuthoritiesConverter(SecurityConfig::roles);

@@ -8,7 +8,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 
-/** Appels synchrones à MS1, trouvé dans Eureka par son nom. */
 @FeignClient(name = "profil-service", fallbackFactory = ProfilClientFallback.class)
 public interface ProfilClient {
 

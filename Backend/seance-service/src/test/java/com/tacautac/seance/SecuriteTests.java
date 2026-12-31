@@ -39,7 +39,6 @@ import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequ
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Qui peut faire quoi. MS1 et MS2 sont simules, les jetons aussi. */
 @SpringBootTest(properties = "tacautac.stockage.dossier-audio=target/audio-tests")
 @AutoConfigureMockMvc
 @Transactional
@@ -78,7 +77,7 @@ class SecuriteTests {
     @Test
     void seulUnApprenantDemarreUneSeanceEtElleEstASonNom() throws Exception {
         mvc.perform(creation("{\"sujetId\":50}").with(FORMATEUR)).andExpect(status().isForbidden());
-        // un apprenantId envoye dans la requete est ignore
+        // apprenantId ignore
         mvc.perform(creation("{\"sujetId\":50,\"apprenantId\":\"quelqu-un-d-autre\"}").with(SARA))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.apprenantId").value(Ids.APPRENANT_1))
@@ -110,7 +109,7 @@ class SecuriteTests {
                 .andExpect(jsonPath("$.content.length()").value(1))
                 .andExpect(jsonPath("$.content[0].apprenantId").value(Ids.APPRENANT_1))
                 .andExpect(jsonPath("$.page.size").value(1));
-        // les donnees de demonstration contiennent aussi des seances d'un autre apprenant : l'ADMIN voit tout
+        // l'ADMIN voit aussi les seances des autres
         mvc.perform(get("/api/seances").with(ADMIN)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[?(@.apprenantId == '" + Ids.APPRENANT_2 + "')]").isNotEmpty());
         mvc.perform(get("/api/seances?size=0").with(SARA)).andExpect(status().isBadRequest());
@@ -123,7 +122,6 @@ class SecuriteTests {
         when(profilClient.groupesCommuns(Ids.FORMATEUR_1, Ids.APPRENANT_1))
                 .thenReturn(List.of(new GroupeDto(1L, "Groupe B2")));
         mvc.perform(get("/api/seances/" + id).with(FORMATEUR)).andExpect(status().isOk());
-        // lire n'est pas supprimer
         mvc.perform(delete("/api/seances/" + id).with(FORMATEUR)).andExpect(status().isForbidden());
         when(profilClient.groupesCommuns(anyString(), anyString()))
                 .thenThrow(new ServiceIndisponibleException("profil-service", null));
@@ -139,7 +137,6 @@ class SecuriteTests {
                 .andExpect(content().contentType("audio/webm")).andExpect(content().string("son"));
         mvc.perform(get(url + "/audio").with(MS_IA)).andExpect(status().isOk());
         mvc.perform(get(url + "/audio").with(AUTRE)).andExpect(status().isForbidden());
-        // MS-IA n'a besoin que du son
         mvc.perform(get(url).with(MS_IA)).andExpect(status().isForbidden());
         mvc.perform(delete(url).with(SARA)).andExpect(status().isNoContent());
         mvc.perform(get(url + "/audio").with(SARA)).andExpect(status().isNotFound());

@@ -6,7 +6,7 @@ import { Analyse, LigneHistorique, NOM_CRITERE, Suivi } from '../../core/modeles
 import { UtilisateurDevService } from '../../core/utilisateur-dev.service';
 import { Messages, PageBase } from '../../shared/page';
 
-// Niveau estimé, moyennes et historique (MS5). /progression = moi, /progression/:apprenantId = un apprenant de mon groupe.
+// /progression ou /progression/:apprenantId
 @Component({
   selector: 'app-progression',
   imports: [DatePipe, RouterLink, Messages],

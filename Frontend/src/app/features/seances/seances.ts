@@ -5,7 +5,6 @@ import { ApiService } from '../../core/api.service';
 import { Enregistrement, Seance } from '../../core/modeles';
 import { Messages, PageBase } from '../../shared/page';
 
-// Mes séances et mes enregistrements (MS3).
 @Component({
   selector: 'app-seances',
   imports: [DatePipe, RouterLink, Messages],
@@ -69,7 +68,7 @@ export class Seances extends PageBase implements OnInit {
   ngOnInit(): void {
     this.api.sujets({}).subscribe({
       next: (l) => this.titres.set(Object.fromEntries(l.map((s) => [s.id, s.titre]))),
-      error: () => {}, // MS2 arrêté : on affiche le numéro du sujet
+      error: () => {}, // MS2 arrêté
     });
     this.charger();
   }

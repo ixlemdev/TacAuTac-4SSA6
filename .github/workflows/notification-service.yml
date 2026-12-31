@@ -1,4 +1,4 @@
-# CI de MS6 : à chaque push, GitHub lance les tests, puis construit et démarre toute l'application avec Docker.
+# CI MS6
 name: CI notification-service
 
 on:
@@ -9,7 +9,6 @@ on:
       - ".github/workflows/notification-service.yml"
   workflow_dispatch:
 
-# un nouveau push remplace l'exécution précédente
 concurrency:
   group: ci-notification-${{ github.ref }}
   cancel-in-progress: true
@@ -79,10 +78,10 @@ jobs:
           api=http://localhost:8080/api/notifications
           code=$(curl -s -o /dev/null -w '%{http_code}' $api)
           echo "sans jeton : $code"; test "$code" = 401
-          # compte de test du realm de développement
+          # compte de test
           jeton=$(curl -sf -d grant_type=password -d client_id=tacautac-front -d username=apprenant1 -d password=apprenant1 \
             http://localhost:8180/realms/tacautac/protocol/openid-connect/token | jq -r .access_token)
-          # chaîne complète : audio.recu -> MS-IA -> analyse.echouee -> MS6 (cet enregistrement n'existe pas chez MS3)
+          # enregistrement inconnu de MS3 : analyse.echouee attendu
           echo '{"enregistrementId":1,"apprenantId":"a1b2c3d4-0001-4000-8000-000000000001","langue":"FR","niveau":"B2","sujetId":1,"contexte":"ENTRAINEMENT","examenId":null}' \
             | docker compose exec -T kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server localhost:9092 --topic audio.recu
           for i in $(seq 1 40); do

@@ -1,6 +1,4 @@
-# ==============================================================================
-# Profil test — Base de données H2 en mémoire pour les tests automatisés
-# ==============================================================================
+# H2 en mémoire
 
 spring:
   config:
@@ -24,7 +22,7 @@ eureka:
   client:
     enabled: false
 
-# client Keycloak fictif : aucun appel n'est fait pendant les tests
+# client fictif
 spring.security.oauth2.client:
   registration.keycloak-service:
     provider: keycloak

@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-/** Toutes les erreurs sortent au format ProblemDetail (RFC 7807). La classe mère traite les erreurs de Spring MVC. */
+/** Erreurs au format ProblemDetail (RFC 7807). */
 @RestControllerAdvice
 public class GestionErreurs extends ResponseEntityExceptionHandler {
 
@@ -39,14 +39,12 @@ public class GestionErreurs extends ResponseEntityExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 
-    /** Fichier H2 inaccessible. */
     @ExceptionHandler({CannotCreateTransactionException.class, DataAccessResourceFailureException.class})
     public ProblemDetail baseIndisponible(RuntimeException e) {
         LOG.error("Base de données indisponible", e);
         return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, "Catalogue indisponible, réessayez");
     }
 
-    /** Ajoute le détail par champ : {"erreurs":{"titre":"ne doit pas être vide"}}. */
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException e,
             HttpHeaders enTetes, HttpStatusCode statut, WebRequest requete) {

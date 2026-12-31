@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class Profil {
 
-    /** sub Keycloak : identifiant commun à tous les services. */
+    /** sub Keycloak */
     @Id
     @Column(length = 64)
     private String id;
@@ -19,7 +19,6 @@ public class Profil {
     private String prenom;
     private String email;
 
-    /** Copie du rôle Keycloak. */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private RoleMetier role;
@@ -32,7 +31,7 @@ public class Profil {
     @Column(length = 2)
     private NiveauCecrl niveauCible;
 
-    /** Copie locale du niveau estimé par MS5 (topic niveau.estime.maj). */
+    /** Mis à jour par MS5 (niveau.estime.maj) */
     @Enumerated(EnumType.STRING)
     @Column(length = 2)
     private NiveauCecrl niveauActuel;

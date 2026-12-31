@@ -15,10 +15,7 @@ import org.springframework.security.oauth2.server.resource.authentication.Reacti
 import org.springframework.security.web.server.SecurityWebFilterChain;
 import reactor.core.publisher.Flux;
 
-/**
- * Atelier Keycloak : la Gateway verifie le jeton JWT, puis le transmet au microservice (en-tete Authorization).
- * Profil "dev" : aucun jeton demande, pour travailler sans Keycloak.
- */
+/** Verifie le JWT. Profil dev : aucun jeton demande. */
 @Configuration
 @EnableWebFluxSecurity
 public class SecurityConfig {
@@ -26,7 +23,7 @@ public class SecurityConfig {
     private static final String[] PUBLIC = {
             "/swagger-ui.html", "/swagger-ui/**", "/webjars/**", "/v3/api-docs/**", "/docs/**",
             "/actuator/health", "/actuator/info",
-            // QR code d'une attestation : verifie sans compte (MS4)
+            // QR code d'attestation : public
             "/api/attestations/verifications/*"
     };
 
@@ -50,7 +47,7 @@ public class SecurityConfig {
                 .build();
     }
 
-    /** Transforme les roles du realm (realm_access.roles) en ROLE_xxx. */
+    /** realm_access.roles -> ROLE_xxx */
     private static ReactiveJwtAuthenticationConverter convertisseurRoles() {
         ReactiveJwtAuthenticationConverter convertisseur = new ReactiveJwtAuthenticationConverter();
         convertisseur.setJwtGrantedAuthoritiesConverter(jwt -> Flux.fromIterable(roles(jwt)));

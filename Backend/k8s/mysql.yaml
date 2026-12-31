@@ -1,4 +1,3 @@
-# MySQL : une base et un utilisateur pour MS1, MS3 et MS4. StatefulSet = le pod garde son nom et son disque.
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -21,7 +20,6 @@ spec:
           ports: [{ containerPort: 3306 }]
           env:
             - { name: MYSQL_RANDOM_ROOT_PASSWORD, value: "yes" }
-          # pret = il peut recevoir des demandes ; vivant = sinon Kubernetes le relance
           startupProbe: { exec: { command: [sh, -c, "mysql -h 127.0.0.1 -uexamen_user -pexamen_pwd -e 'SELECT 1' tacautac_examen"] }, periodSeconds: 5, timeoutSeconds: 5, failureThreshold: 60 }
           readinessProbe: { exec: { command: [sh, -c, "mysql -h 127.0.0.1 -uexamen_user -pexamen_pwd -e 'SELECT 1' tacautac_examen"] }, periodSeconds: 10, timeoutSeconds: 5 }
           livenessProbe: { tcpSocket: { port: 3306 }, periodSeconds: 10, failureThreshold: 3 }
@@ -32,7 +30,7 @@ spec:
             - { name: init, mountPath: /docker-entrypoint-initdb.d }
             - { name: donnees, mountPath: /var/lib/mysql }
       volumes:
-        # les scripts de mysql-init, copies par kustomization.yaml
+        # scripts mysql-init, via kustomization.yaml
         - name: init
           configMap: { name: mysql-init }
   volumeClaimTemplates:

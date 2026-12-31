@@ -7,10 +7,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/**
- * Événement Kafka analyse.validee émis par MS-IA quand un formateur ajuste/valide une note.
- * Champs alignés sur le JSON publié par MS-IA : prononciation, fluidite, etc.
- */
+/** Topic analyse.validee */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

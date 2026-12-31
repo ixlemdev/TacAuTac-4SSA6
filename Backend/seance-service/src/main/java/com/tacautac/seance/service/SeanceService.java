@@ -44,20 +44,19 @@ public class SeanceService {
     }
 
     public SeanceEntrainement demarrer(CreationSeanceRequest requete) {
-        // l'apprenant est celui du jeton : impossible d'ouvrir une seance au nom d'un autre
+        // apprenant = celui du jeton
         String apprenantId = acces.id();
-        //date
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime start = requete.dateDebut() == null ? now : requete.dateDebut();
         refuserDateFuture(start);
 
-        // profil demandé a profil-service (404 si inconnu)
+        // profil (MS1)
         ProfilDto profil = profilClient.trouverProfil(apprenantId);
         if (!profil.consentementVocal()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "L'apprenant n'a pas donné son consentement vocal");
         }
 
-        // sujet demandé a contenu-service (404 si inconnu)
+        // sujet (MS2)
         SujetDto sujet = contenuClient.trouverSujet(requete.sujetId());
         if (!sujet.actif()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ce sujet n'est plus disponible");
@@ -76,7 +75,7 @@ public class SeanceService {
         return seances.save(seance);
     }
 
-    /** Sans apprenantId : mes seances, ou toutes les seances pour un ADMIN. */
+    /** Sans apprenantId : les siennes, ou toutes pour un ADMIN. */
     public Page<SeanceEntrainement> historique(String apprenantId, Long sujetId, StatutSeance statut, int page, int taille) {
         String cible = apprenantId;
         if (cible == null && !acces.aRole("ADMIN")) {
@@ -118,7 +117,6 @@ public class SeanceService {
         return seances.save(seance);
     }
 
-    /** Supprimer une séance supprime aussi ses enregistrements, ensemble ou pas du tout. */
     @Transactional
     public void supprimer(Long id) {
         SeanceEntrainement seance = trouver(id);

@@ -12,10 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-/**
- * Endpoint inter-services appelé en synchrone par MS1 (profil-service) via OpenFeign / Eureka.
- * Ne passe pas par la Gateway (contrat Pièce 7 : contrat-MS5-pour-Ramez).
- */
+/** Appelé par MS1, hors Gateway. */
 @RestController
 @RequestMapping("/api/progressions")
 @RequiredArgsConstructor

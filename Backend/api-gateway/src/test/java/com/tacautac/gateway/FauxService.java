@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.springframework.test.context.DynamicPropertyRegistry;
 
-/** Joue le role de notification-service : repond avec l'en-tete Authorization qu'il a recu. */
+/** Simule notification-service : renvoie l'en-tete Authorization recu. */
 final class FauxService {
 
     static final List<String> APPELS = new CopyOnWriteArrayList<>();

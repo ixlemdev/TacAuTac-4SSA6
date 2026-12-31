@@ -23,20 +23,18 @@ public class KafkaConfig {
     public static final String NIVEAU_ESTIME = "niveau.estime.maj";
     public static final String ALERTE_CREEE = "alerte.creee";
 
-    // transforme le JSON reçu en objet Java, selon le paramètre du @KafkaListener
     @Bean
     public RecordMessageConverter convertisseurJson() {
         return new StringJsonMessageConverter();
     }
 
-    // crée les topics s'ils n'existent pas encore
     @Bean
     public KafkaAdmin.NewTopics topics() {
         return new KafkaAdmin.NewTopics(topic(ANALYSE_TERMINEE), topic(ANALYSE_ECHOUEE), topic(ANALYSE_VALIDEE),
                 topic(EXAMEN_TERMINE), topic(NIVEAU_ESTIME), topic(ALERTE_CREEE));
     }
 
-    // un message en échec est réessayé 3 fois (1 s d'écart), puis rangé dans <topic>.DLT
+    // 3 nouvelles tentatives (1 s d'écart), puis <topic>.DLT
     @Bean
     public DefaultErrorHandler gestionEchecs(KafkaTemplate<Object, Object> kafkaTemplate) {
         DeadLetterPublishingRecoverer versDlt = new DeadLetterPublishingRecoverer(kafkaTemplate,

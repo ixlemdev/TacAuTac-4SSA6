@@ -15,9 +15,6 @@ import {
 import { ProfilApiService } from '../../core/profil-api.service';
 import { UtilisateurDevService } from '../../core/utilisateur-dev.service';
 
-// Page "Groupes" (FORMATEUR, ADMIN) :
-// GET /api/groupes?formateurId=&membreId=, POST /api/groupes (ADMIN),
-// GET/POST /api/groupes/{id}/membres, DELETE /api/groupes/{id}/membres/{profilId}.
 @Component({
   selector: 'app-groupes',
   imports: [FormsModule, ReactiveFormsModule],
@@ -34,21 +31,17 @@ export class Groupes implements OnInit {
   protected readonly nomLangue = NOM_LANGUE;
 
   protected readonly autorise = computed(() => this.moi.estAdmin() || this.moi.estFormateur());
-  // apprenant : vue "Mes groupes" en lecture seule
   protected readonly mesGroupes = signal<GroupeResponse[] | null>(null);
 
-  // listes pour choisir par nom, sans taper d'identifiant
   protected readonly formateurs = signal<ProfilResponse[]>([]);
   protected readonly apprenants = signal<ProfilResponse[]>([]);
   protected readonly etablissements = signal<EtablissementResponse[]>([]);
 
-  // recherche
   protected filtreFormateur = '';
   protected filtreMembre = '';
   protected readonly groupes = signal<GroupeResponse[]>([]);
   protected readonly recherche = signal(false);
 
-  // groupe choisi + membres
   protected readonly groupeChoisi = signal<GroupeResponse | null>(null);
   protected readonly membres = signal<MembreResponse[]>([]);
   protected nouveauMembre = '';
@@ -57,7 +50,6 @@ export class Groupes implements OnInit {
   protected readonly erreur = signal<string | null>(null);
   protected readonly succes = signal<string | null>(null);
 
-  // création d'un groupe (ADMIN)
   protected readonly formGroupe = this.fb.nonNullable.group({
     nom: ['', [Validators.required, Validators.maxLength(80)]],
     langue: ['EN' as Langue, Validators.required],
@@ -68,7 +60,6 @@ export class Groupes implements OnInit {
 
   ngOnInit(): void {
     if (!this.autorise()) {
-      // un apprenant voit les groupes dont il est membre (GET /api/groupes?membreId=<son id>)
       this.api.rechercherGroupes(undefined, this.moi.utilisateur().id).subscribe({
         next: (g) => this.mesGroupes.set(g),
         error: (e) => this.echec(e),
@@ -78,7 +69,6 @@ export class Groupes implements OnInit {
     this.api.listerProfils('FORMATEUR').subscribe({ next: (l) => this.formateurs.set(l), error: (e) => this.echec(e) });
     this.api.listerProfils('APPRENANT').subscribe({ next: (l) => this.apprenants.set(l), error: (e) => this.echec(e) });
     this.api.listerEtablissements().subscribe({ next: (l) => this.etablissements.set(l), error: (e) => this.echec(e) });
-    // un formateur voit directement ses groupes
     if (this.moi.estFormateur()) {
       this.filtreFormateur = this.moi.utilisateur().id;
       this.chercher();
@@ -156,7 +146,6 @@ export class Groupes implements OnInit {
         next: (g) => {
           this.succes.set(`Groupe « ${g.nom} » créé (id ${g.id}).`);
           this.formGroupe.reset({ langue: 'EN', niveau: 'B2' });
-          // on affiche directement les groupes de ce formateur
           this.filtreFormateur = g.formateurId;
           this.filtreMembre = '';
           this.enCours.set(false);
@@ -176,7 +165,6 @@ export class Groupes implements OnInit {
     return this.etablissements().find((x) => x.id === id)?.nom ?? `#${id}`;
   }
 
-  // recharge les membres et met à jour le compteur dans la liste
   private majGroupe(maj: GroupeResponse): void {
     this.groupes.update((liste) => liste.map((x) => (x.id === maj.id ? maj : x)));
     this.groupeChoisi.set(maj);

@@ -7,9 +7,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/**
- * Événement Kafka niveau.estime.maj produit par MS5 → consommé par MS1 et MS6.
- */
+/** Topic niveau.estime.maj */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

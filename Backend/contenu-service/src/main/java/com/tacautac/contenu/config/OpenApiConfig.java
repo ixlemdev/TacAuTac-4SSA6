@@ -21,7 +21,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 
-/** Bouton "Authorize" de Swagger : un jeton Keycloak, ou les en-têtes de test en profil "dev". */
 @Configuration
 public class OpenApiConfig {
 
@@ -45,13 +44,12 @@ public class OpenApiConfig {
                         .title("MS2 contenu-service - Tac au Tac")
                         .version("0.0.1")
                         .description("Banque de sujets d'oral, questions de relance, parcours, modules et exercices."))
-                // adresse relative : par la Gateway (8080) ou directement sur 8082
+                // relative : Gateway ou accès direct
                 .servers(List.of(new Server().url("/")))
                 .components(composants)
                 .addSecurityItem(exigence);
     }
 
-    /** Ajoute le 401 aux endpoints protégés, et décrit toutes les erreurs au format ProblemDetail. */
     @Bean
     public OpenApiCustomizer erreursDocumentees() {
         return api -> {

@@ -9,9 +9,6 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Entité SuiviApprenant : source de vérité du niveau estimé d'un apprenant par langue.
- */
 @Entity
 @Table(name = "suivi_apprenant",
        uniqueConstraints = @UniqueConstraint(columnNames = {"apprenant_id", "langue"}))

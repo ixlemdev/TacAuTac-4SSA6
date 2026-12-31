@@ -1,9 +1,9 @@
 #!/bin/bash
-# Console H2 seule, sur une copie des bases de MS2, MS5 et MS6 (les vraies bases ne sont jamais ouvertes ici)
+# console H2 sur une copie des bases, refaite toutes les 10 s
 mkdir -p /copies
 copier() {
   for base in /bases/*/*.mv.db; do
-    # copie a cote puis renommage : la console ne voit jamais un fichier a moitie copie
+    # copie puis renommage : jamais de fichier incomplet
     cp "$base" /copies/en-cours && mv /copies/en-cours "/copies/$(basename "$base")"
   done
 }

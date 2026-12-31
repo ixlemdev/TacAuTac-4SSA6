@@ -1,5 +1,5 @@
 package com.tacautac.seance.dto;
 
-/** Message lu dans analyse.echouee */
+/** Topic analyse.echouee */
 public record AnalyseEchoueeEvent(Long enregistrementId, String raison) {
 }

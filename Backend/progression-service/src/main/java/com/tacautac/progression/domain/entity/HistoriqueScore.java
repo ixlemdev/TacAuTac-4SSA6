@@ -7,10 +7,7 @@ import lombok.*;
 
 import java.time.LocalDateTime;
 
-/**
- * Entité HistoriqueScore : stocke chaque analyse reçue (entraînement ou examen).
- * Contrainte UNIQUE sur analyseId pour l'idempotence Kafka.
- */
+/** analyseId unique : idempotence Kafka. */
 @Entity
 @Table(name = "historique_score",
        uniqueConstraints = @UniqueConstraint(columnNames = "analyse_id"))

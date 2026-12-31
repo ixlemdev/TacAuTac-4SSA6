@@ -11,7 +11,7 @@ import reactor.core.publisher.Mono;
 
 import java.net.SocketException;
 
-/** Service arrete : repondre 503 (reessayez plus tard) plutot que 500 (erreur interne). */
+/** Service injoignable : 503 au lieu de 500. */
 @Component
 public class ServiceInjoignableFilter implements GlobalFilter, Ordered {
 
@@ -21,7 +21,7 @@ public class ServiceInjoignableFilter implements GlobalFilter, Ordered {
                 e -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Service momentanement injoignable", e));
     }
 
-    // en premier : il voit l'erreur seulement quand tous les essais ont echoue
+    // ne voit que l'echec final, apres les retries
     @Override
     public int getOrder() {
         return Ordered.HIGHEST_PRECEDENCE;

@@ -5,9 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/**
- * Événement Kafka enregistrement.supprime émis par MS3 (droit à l'effacement / RGPD).
- */
+/** Topic enregistrement.supprime */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

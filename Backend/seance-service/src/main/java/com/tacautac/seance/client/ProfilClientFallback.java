@@ -7,7 +7,7 @@ import java.util.List;
 import org.springframework.cloud.openfeign.FallbackFactory;
 import org.springframework.stereotype.Component;
 
-/** Plan B si l'appel à profil-service échoue : refus, aucune voix sans consentement ni groupe vérifiés. */
+/** Pas de séance sans consentement vérifié. */
 @Component
 public class ProfilClientFallback implements FallbackFactory<ProfilClient> {
 

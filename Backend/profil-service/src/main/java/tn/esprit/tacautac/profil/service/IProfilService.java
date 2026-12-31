@@ -19,6 +19,6 @@ public interface IProfilService {
 
     ProfilResponse changerConsentement(String id, ConsentementRequest requete);
 
-    /** Appelé par le consommateur Kafka niveau.estime.maj (pièce 3). */
+    /** Appelé par NiveauEstimeConsumer. */
     void mettreAJourNiveau(NiveauEstimeEvent evenement);
 }

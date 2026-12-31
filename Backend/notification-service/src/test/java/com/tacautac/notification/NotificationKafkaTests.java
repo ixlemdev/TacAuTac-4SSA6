@@ -28,7 +28,7 @@ import org.springframework.kafka.test.utils.KafkaTestUtils;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-/** Un vrai broker Kafka est démarré en mémoire pour ces tests. */
+/** Broker embarqué. */
 @SpringBootTest(properties = {"spring.kafka.listener.auto-startup=true", "spring.kafka.admin.auto-create=true",
         "spring.datasource.url=jdbc:h2:mem:notification_kafka;MODE=MySQL;DB_CLOSE_DELAY=-1"})
 @EmbeddedKafka(partitions = 1, topics = {"analyse.terminee.DLT", "alerte.creee.DLT"},
@@ -52,7 +52,7 @@ class NotificationKafkaTests {
 
     @Test
     void analyseTermineeCreeUneNotification() {
-        // le message exact envoyé par analyse-service, avec des clés que MS6 n'utilise pas
+        // message réel de MS-IA, avec des clés ignorées
         kafka.send("analyse.terminee", "app-1", """
                 {"analyseId":"an-1","enregistrementId":5,"apprenantId":"app-1","langue":"FR","niveau":"B1",
                  "contexte":"ENTRAINEMENT","examenId":null,"prononciation":80,"scoreGlobal":78.5,"niveauEstime":"B1"}

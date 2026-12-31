@@ -30,9 +30,9 @@ import java.util.stream.Collectors;
 @Slf4j
 public class ProgressionService {
 
-    /** Seuil US8 : baisse de score >= 15 points. */
+    /** baisse de score, en points */
     public static final double SEUIL_BAISSE_POINTS = 15.0;
-    /** Seuil US8 : inactivité >= 14 jours. */
+    /** en jours */
     public static final long SEUIL_INACTIVITE_JOURS = 14L;
 
     private final SuiviApprenantRepository suiviRepo;
@@ -41,12 +41,6 @@ public class ProgressionService {
     private final ProfilFeignClient profilClient;
     private final ProgressionKafkaProducer kafkaProducer;
 
-    // ── Endpoints REST ────────────────────────────────────────────────────────
-
-    /**
-     * Récupère le suivi d'un apprenant (filtré par langue si précisée) avec
-     * niveau estimé, écart avec la cible et moyennes par critère CECRL.
-     */
     @Transactional(readOnly = true)
     public SuiviApprenantDTO getSuivi(String apprenantId, Langue langue) {
         SuiviApprenant suivi = (langue != null
@@ -58,16 +52,11 @@ public class ProgressionService {
         return toSuiviDTO(suivi);
     }
 
-    /** Compatibilité sans filtre langue. */
     @Transactional(readOnly = true)
     public SuiviApprenantDTO getSuivi(String apprenantId) {
         return getSuivi(apprenantId, null);
     }
 
-    /**
-     * Contrat synchrone MS1 -> MS5 (Pièce 7) : retourne le niveau estimé pour (apprenantId, langue).
-     * Lance EntityNotFoundException (404) si aucun niveau n'est encore connu.
-     */
     @Transactional(readOnly = true)
     public NiveauProgressionResponse getNiveauPourLangue(String apprenantId, Langue langue) {
         SuiviApprenant suivi = suiviRepo.findByApprenantIdAndLangue(apprenantId, langue)
@@ -81,7 +70,6 @@ public class ProgressionService {
                 .build();
     }
 
-    /** Crée ou récupère le suivi d'un apprenant pour une langue. */
     @Transactional
     public SuiviApprenantDTO getSuiviOuCreer(String apprenantId, Langue langue, NiveauCecrl niveauCible) {
         Langue l = langue != null ? langue : Langue.FR;
@@ -95,10 +83,6 @@ public class ProgressionService {
         return toSuiviDTO(suivi);
     }
 
-    /**
-     * Retourne l'historique des scores (du plus récent au plus ancien),
-     * filtrable par période (du, au) et par critère.
-     */
     @Transactional(readOnly = true)
     public List<HistoriqueScoreDTO> getHistorique(
             String apprenantId, String critere, LocalDate du, LocalDate au) {
@@ -123,7 +107,6 @@ public class ProgressionService {
                 .collect(Collectors.toList());
     }
 
-    /** Avec un critère, seuls ce critère et le score global restent dans la réponse. */
     private HistoriqueScoreDTO garderCritere(HistoriqueScoreDTO dto, String critere) {
         if (critere == null || critere.isBlank()) {
             return dto;
@@ -141,13 +124,11 @@ public class ProgressionService {
         return dto;
     }
 
-    /** Compatibilité sans bornes de dates. */
     @Transactional(readOnly = true)
     public List<HistoriqueScoreDTO> getHistorique(String apprenantId, String critere) {
         return getHistorique(apprenantId, critere, null, null);
     }
 
-    /** Synthèse d'un groupe pour le formateur (niveau + tendance, repli partiel si MS1 indisponible). */
     @Transactional(readOnly = true)
     public GroupeSyntheseDTO getSyntheseGroupe(Long groupeId) {
         List<ProfilDTO> membres = profilClient.getGroupeMembres(groupeId);
@@ -188,14 +169,12 @@ public class ProgressionService {
                 .build();
     }
 
-    /** Retourne les alertes d'un apprenant. */
     @Transactional(readOnly = true)
     public List<AlerteDTO> getAlertesApprenant(String apprenantId, boolean traitee) {
         return alerteRepo.findBySuivi_ApprenantIdAndTraitee(apprenantId, traitee)
                 .stream().map(this::toAlerteDTO).collect(Collectors.toList());
     }
 
-    /** Retourne les alertes d'un groupe via les membres retournés par MS1. */
     @Transactional(readOnly = true)
     public List<AlerteDTO> getAlertesGroupe(Long groupeId, boolean traitee) {
         List<ProfilDTO> membres = profilClient.getGroupeMembres(groupeId);
@@ -207,7 +186,6 @@ public class ProgressionService {
                 .stream().map(this::toAlerteDTO).collect(Collectors.toList());
     }
 
-    /** Marque une alerte comme traitée (ou selon le champ traitee fourni) et retourne HTTP 200. */
     @Transactional
     public AlerteDTO traiterAlerte(Long alerteId, Boolean traitee) {
         Alerte alerte = alerteRepo.findById(alerteId)
@@ -216,16 +194,12 @@ public class ProgressionService {
         return toAlerteDTO(alerteRepo.save(alerte));
     }
 
-    /** Compatibilité sans argument traitee (marque traitée = true). */
     @Transactional
     public AlerteDTO traiterAlerte(Long alerteId) {
         return traiterAlerte(alerteId, Boolean.TRUE);
     }
 
-    /**
-     * Détecte les apprenants inactifs depuis 14 jours ou plus (US8)
-     * et crée une alerte INACTIVITE sans doublon non traité.
-     */
+    /** Pas de doublon si une alerte non traitée existe. */
     @Transactional
     public int detecterAlertesInactivite() {
         LocalDateTime limite = LocalDateTime.now().minusDays(SEUIL_INACTIVITE_JOURS);
@@ -243,12 +217,7 @@ public class ProgressionService {
         return creees;
     }
 
-    // ── Gestionnaires d'événements Kafka ──────────────────────────────────────
-
-    /**
-     * Enregistre un résultat d'analyse reçu via Kafka (analyse.terminee).
-     * Idempotent : ignoré si analyseId déjà présent.
-     */
+    /** Idempotent sur analyseId. */
     @Transactional
     public void enregistrerAnalyse(AnalyseResultatEvent event) {
         if (historiqueRepo.findByAnalyseId(event.getAnalyseId()).isPresent()) {
@@ -292,7 +261,6 @@ public class ProgressionService {
                 event.getAnalyseId(), event.getApprenantId(), langueEvent);
     }
 
-    /** Met à jour les scores validés/ajustés par un formateur (analyse.validee). */
     @Transactional
     public void validerAnalyse(AnalyseValideeEvent event) {
         historiqueRepo.findByAnalyseId(event.getAnalyseId()).ifPresent(hs -> {
@@ -313,7 +281,6 @@ public class ProgressionService {
         });
     }
 
-    /** Traite la fin d'une épreuve blanche (examen.termine). */
     @Transactional
     public void traiterExamenTermine(ExamenTermineEvent event) {
         Langue langueEvent = event.getLangue() != null ? event.getLangue() : Langue.FR;
@@ -339,10 +306,10 @@ public class ProgressionService {
         }
     }
 
-    /** Purge l'historique correspondant lors de la suppression d'un audio (RGPD). */
+    /** RGPD */
     @Transactional
     public void supprimerAnalyse(EnregistrementSupprimeEvent event) {
-        // l'analyseId peut manquer si l'audio a été supprimé avant la fin de l'analyse
+        // analyseId absent si l'audio est supprimé avant la fin de l'analyse
         List<HistoriqueScore> scores = event.getAnalyseId() != null
                 ? historiqueRepo.findByAnalyseId(event.getAnalyseId()).stream().toList()
                 : historiqueRepo.findByEnregistrementId(event.getEnregistrementId());
@@ -355,8 +322,6 @@ public class ProgressionService {
             log.info("[RGPD] HistoriqueScore supprimé pour analyseId={}", hs.getAnalyseId());
         }
     }
-
-    // ── Logique métier privée ─────────────────────────────────────────────────
 
     private void mettreAJourNiveauEstimeEtPublier(SuiviApprenant suivi) {
         List<HistoriqueScore> recent = historiqueRepo
@@ -374,7 +339,7 @@ public class ProgressionService {
         else if (moy >= 55) nouveauNiveau = NiveauCecrl.B2;
         else                nouveauNiveau = NiveauCecrl.B1;
 
-        // 92 sur un sujet B2 ne prouve pas un niveau C2 : au plus un niveau au-dessus du sujet le plus difficile
+        // au plus un niveau au-dessus du sujet le plus difficile
         int plafond = recent.stream()
                 .filter(h -> h.getNiveauSujet() != null)
                 .mapToInt(h -> h.getNiveauSujet().ordinal() + 1)
@@ -402,7 +367,7 @@ public class ProgressionService {
                 .findBySuivi_IdOrderByDateDesc(suivi.getId())
                 .stream().limit(5).collect(Collectors.toList());
 
-        // Alerte US8 : baisse >= 15 points par rapport à la moyenne précédente
+        // baisse par rapport à la moyenne précédente
         if (recent.size() >= 2 && recent.get(0).getScoreGlobal() != null) {
             double dernier = recent.get(0).getScoreGlobal();
             double moyPrecedente = recent.stream()
@@ -420,7 +385,6 @@ public class ProgressionService {
             }
         }
 
-        // Alerte niveau atteint
         if (suivi.getNiveauEstime() != null
                 && suivi.getNiveauEstime().ordinal() >= suivi.getNiveauCible().ordinal()
                 && !alerteRepo.existsBySuivi_IdAndTypeAndTraitee(
@@ -496,8 +460,6 @@ public class ProgressionService {
                 .average();
         return avg.isPresent() ? Math.round(avg.getAsDouble() * 100.0) / 100.0 : null;
     }
-
-    // ── Mappers ───────────────────────────────────────────────────────────────
 
     private SuiviApprenantDTO toSuiviDTO(SuiviApprenant s) {
         Integer ecart = (s.getNiveauEstime() != null && s.getNiveauCible() != null)

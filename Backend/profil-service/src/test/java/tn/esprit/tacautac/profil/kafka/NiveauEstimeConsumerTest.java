@@ -25,7 +25,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-/** Test avec un vrai broker Kafka embarqué (pas besoin de Kafka installé). */
+/** Broker embarqué. */
 @SpringBootTest(properties = {
         "spring.kafka.bootstrap-servers=${spring.embedded.kafka.brokers}",
         "spring.kafka.listener.auto-startup=true"
@@ -57,7 +57,7 @@ class NiveauEstimeConsumerTest {
                 assertThat(profilRepository.findById("a1").orElseThrow().getNiveauActuel())
                         .isEqualTo(NiveauCecrl.B2));
 
-        // un message illisible ne bloque pas le consommateur : il part dans niveau.estime.maj.DLT
+        // message illisible : DLT
         envoyeur.send("niveau.estime.maj", "x", "ceci n'est pas du JSON").get();
 
         Map<String, Object> props = KafkaTestUtils.consumerProps("test-dlt", "true", broker);

@@ -1,4 +1,3 @@
-# Prometheus demande ses chiffres a chaque service toutes les 5 secondes
 global:
   scrape_interval: 5s
 

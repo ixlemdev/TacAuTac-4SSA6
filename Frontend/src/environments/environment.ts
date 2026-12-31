@@ -1,5 +1,4 @@
-// Toute l'application passe par la Gateway, avec le jeton Keycloak.
-// modeDev = true : sans Keycloak, avec la barre jaune et le proxy vers profil-service (apiUrl doit alors être vide).
+// modeDev : sans Keycloak, apiUrl vide (proxy vers profil-service)
 export const environment = {
   modeDev: false,
   apiUrl: 'http://localhost:8080',

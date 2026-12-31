@@ -28,9 +28,9 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/** Un vrai broker Kafka est démarré en mémoire pour ces tests. */
+/** Broker embarqué. */
 @SpringBootTest(properties = {"spring.kafka.admin.auto-create=true",
-        // 100 ms dans les autres tests : trop court pour le tout premier message
+        // 100 ms : trop court pour le premier message
         "spring.kafka.producer.properties.max.block.ms=5000"})
 @AutoConfigureMockMvc
 @ActiveProfiles("dev")
@@ -53,13 +53,13 @@ class SujetKafkaTests {
     void creerPuisArchiverPublieUnMessageChacun() throws Exception {
         String corps = appeler(post("/api/sujets"), "f1", SUJET.formatted("Kafka"), 201);
         String id = json.readTree(corps).get("id").asText();
-        // refusé, donc aucun message
+        // refusé : aucun message
         appeler(post("/api/sujets"), "f1", SUJET.formatted(" "), 400);
         appeler(delete("/api/sujets/" + id), "f2", null, 403);
-        // le deuxième archivage ne change rien, donc aucun message
+        // déjà archivé : aucun message
         appeler(delete("/api/sujets/" + id), "f1", null, 204);
         appeler(delete("/api/sujets/" + id), "f1", null, 204);
-        // sert de repère : les messages sont envoyés dans l'ordre
+        // repère : les messages sont ordonnés
         String repere = json.readTree(appeler(post("/api/sujets"), "f1", SUJET.formatted("Repère"), 201))
                 .get("id").asText();
         appeler(delete("/api/sujets/" + repere), "f1", null, 204);

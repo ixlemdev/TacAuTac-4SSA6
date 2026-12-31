@@ -2,7 +2,6 @@ import { Component, OnDestroy, input, output, signal } from '@angular/core';
 
 export interface SonPret { son: Blob; dureeSec: number }
 
-// Enregistre la voix avec le micro, ou prend un fichier audio. Donne le son et sa durée à la page.
 @Component({
   selector: 'app-enregistreur',
   template: `
@@ -30,7 +29,7 @@ export interface SonPret { son: Blob; dureeSec: number }
 })
 export class Enregistreur implements OnDestroy {
   readonly max = input(60);
-  // en dessous, MS-IA refuse de noter
+  // minimum accepté par MS-IA
   readonly min = 10;
   readonly occupe = input(false);
   readonly envoyer = output<SonPret>();

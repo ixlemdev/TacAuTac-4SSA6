@@ -1,5 +1,3 @@
-# Configuration de MS1 profil-service servie par le Config Server (profil native).
-# Les adresses viennent de variables d'environnement : valeurs locales par défaut, valeurs Docker dans docker-compose.yml.
 server:
   port: 8081
 

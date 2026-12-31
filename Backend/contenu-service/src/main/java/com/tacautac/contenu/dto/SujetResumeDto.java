@@ -5,7 +5,6 @@ import com.tacautac.contenu.entity.NiveauCecrl;
 import com.tacautac.contenu.entity.Sujet;
 import com.tacautac.contenu.entity.TypeTache;
 
-/** Sujet dans une liste ou dans un exercice, sans ses relances. */
 public record SujetResumeDto(Long id, String titre, Langue langue, NiveauCecrl niveau, TypeTache typeTache,
                              String certification, String consigne, Integer tempsParoleSec, boolean actif) {
 

@@ -13,11 +13,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.security.web.SecurityFilterChain;
 import tn.esprit.tacautac.profil.securite.KeycloakRoles;
 
-/**
- * Sécurité Keycloak : chaque requête doit porter un JWT du realm tacautac.
- * Rôles : APPRENANT, FORMATEUR, ADMIN, et SERVICE pour les appels entre microservices.
- * Les règles fines (propriétaire, formateur du groupe) sont vérifiées dans les services.
- */
+/** Les droits fins (propriétaire, formateur du groupe) sont vérifiés dans les services. */
 @Configuration
 @Profile("!dev")
 public class SecurityConfig {
@@ -33,11 +29,10 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC).permitAll()
-                        // les autres endpoints Actuator (metrics) : ADMIN seulement
                         .requestMatchers("/actuator/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/etablissements", "/api/groupes").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/etablissements/**").hasAnyRole("FORMATEUR", "ADMIN")
-                        // APPRENANT aussi : il peut lire ses propres groupes (le service vérifie membreId = son id)
+                        // APPRENANT : ses propres groupes uniquement
                         .requestMatchers(HttpMethod.GET, "/api/groupes").hasAnyRole("APPRENANT", "FORMATEUR", "ADMIN", "SERVICE")
                         .requestMatchers("/api/groupes/**").hasAnyRole("FORMATEUR", "ADMIN", "SERVICE")
                         .requestMatchers("/api/**").authenticated()
@@ -46,7 +41,7 @@ public class SecurityConfig {
         return http.build();
     }
 
-    /** Transforme realm_access.roles en autorités ROLE_xxx. */
+    /** realm_access.roles -> ROLE_xxx */
     @Bean
     public JwtAuthenticationConverter jwtConverter() {
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();

@@ -6,9 +6,6 @@ import lombok.*;
 
 import java.time.LocalDateTime;
 
-/**
- * Entité Alerte : alertes pédagogiques déclenchées pour les formateurs.
- */
 @Entity
 @Table(name = "alerte")
 @Getter

@@ -15,7 +15,6 @@ public class PreferenceService {
         this.preferences = preferences;
     }
 
-    /** Préférences de l'utilisateur, ou les valeurs par défaut s'il n'a rien réglé. */
     @Transactional(readOnly = true)
     public PreferenceNotification trouver(String utilisateurId) {
         return preferences.findByUtilisateurId(utilisateurId)

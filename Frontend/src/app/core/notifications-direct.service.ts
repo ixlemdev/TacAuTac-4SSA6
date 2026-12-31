@@ -4,7 +4,7 @@ import { ApiService } from './api.service';
 import { Notification } from './modeles';
 import { SessionService } from './session.service';
 
-// Notifications en direct : MS6 garde la connexion ouverte et y écrit dès qu'il y a du nouveau (Server-Sent Events).
+// Server-Sent Events (MS6)
 @Injectable({ providedIn: 'root' })
 export class NotificationsDirectService {
   private readonly api = inject(ApiService);
@@ -20,9 +20,9 @@ export class NotificationsDirectService {
   async ecouter(): Promise<void> {
     if (environment.modeDev) return;
     this.actualiser();
-    // EventSource ne sait pas envoyer de jeton : on lit le flux avec fetch
+    // EventSource n'envoie pas de jeton
     while (true) {
-      // page quittée ou rechargée : fermer le flux, sinon il occupe une des 6 connexions que le navigateur accorde à la Gateway
+      // libère la connexion (6 max par domaine)
       const arret = new AbortController();
       const fermer = () => arret.abort();
       window.addEventListener('pagehide', fermer, { once: true });
@@ -33,7 +33,7 @@ export class NotificationsDirectService {
         });
         if (reponse.ok && reponse.body) await this.lire(reponse.body);
       } catch {
-        /* MS6 arrêté : nouvel essai plus bas */
+        /* nouvel essai plus bas */
       }
       window.removeEventListener('pagehide', fermer);
       await new Promise((r) => setTimeout(r, 5000));
@@ -48,7 +48,7 @@ export class NotificationsDirectService {
       const { value, done } = await lecteur.read();
       if (done) return;
       recu += value;
-      // un message se termine par une ligne vide
+      // fin d'un message SSE
       const messages = recu.split('\n\n');
       recu = messages.pop()!;
       for (const message of messages) {

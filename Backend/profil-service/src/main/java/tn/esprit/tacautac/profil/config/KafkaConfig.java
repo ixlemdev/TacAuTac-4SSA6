@@ -17,10 +17,7 @@ import org.springframework.util.backoff.FixedBackOff;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * Règle du dossier technique (5.5) : un message en échec est réessayé 3 fois,
- * puis envoyé dans le topic <topic>.DLT (ici niveau.estime.maj.DLT).
- */
+/** 3 nouvelles tentatives, puis <topic>.DLT. */
 @Configuration
 public class KafkaConfig {
 
@@ -37,10 +34,10 @@ public class KafkaConfig {
 
     @Bean
     public DefaultErrorHandler kafkaErrorHandler(KafkaTemplate<Object, Object> dltKafkaTemplate) {
-        // nom imposé par le dossier : <topic>.DLT (Spring Kafka utiliserait sinon <topic>-dlt)
+        // Spring Kafka utiliserait <topic>-dlt
         DeadLetterPublishingRecoverer versDlt = new DeadLetterPublishingRecoverer(dltKafkaTemplate,
                 (record, ex) -> new TopicPartition(record.topic() + ".DLT", -1));
-        // 1 essai + 3 nouvelles tentatives espacées d'une seconde, puis DLT
+        // 1 essai + 3 tentatives, 1 s d'écart
         return new DefaultErrorHandler(versDlt, new FixedBackOff(1000L, 3L));
     }
 }

@@ -53,7 +53,6 @@ public class ProfilServiceImpl implements IProfilService {
         return ProfilMapper.toResponse(trouver(utilisateurs.courant().id()));
     }
 
-    /** Pour choisir un formateur ou un apprenant dans une liste, au lieu de taper son id. */
     @Override
     @Transactional(readOnly = true)
     public List<ProfilResponse> lister(RoleMetier role) {

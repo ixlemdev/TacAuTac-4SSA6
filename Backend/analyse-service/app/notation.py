@@ -1,4 +1,3 @@
-"""Transformer les mesures en scores de 0 a 100. Que du calcul : rien n'est tire au hasard."""
 import re
 
 from wordfreq import zipf_frequency
@@ -6,10 +5,10 @@ from wordfreq import zipf_frequency
 NIVEAUX = ["B1", "B2", "C1", "C2"]
 CRITERES = ["prononciation", "fluidite", "intonation", "lexique", "grammaire", "coherence"]
 
-# sous ce score, la reponse est hors sujet
+# hors sujet en dessous
 SEUIL_SUJET = 45
 NOTE_MAX_HORS_SUJET = 40.0
-# en dessous, il n'y a pas assez de parole pour donner une note juste
+# minimum de parole pour noter
 DUREE_MIN_SEC = 10
 MOTS_MIN = 20
 
@@ -22,12 +21,12 @@ CONNECTEURS = {
 
 
 def echelle(valeur: float, bas: float, haut: float) -> float:
-    """bas donne 0, haut donne 100, et proportionnel entre les deux."""
+    """bas -> 0, haut -> 100."""
     return max(0.0, min(100.0, (valeur - bas) / (haut - bas) * 100))
 
 
 def score_prononciation(mots: list[dict]) -> float:
-    """Whisper hesite quand un mot est mal prononce : sa certitude moyenne sert de mesure."""
+    """Certitude moyenne de Whisper."""
     return echelle(sum(mot["scorePrononciation"] for mot in mots) / len(mots), 40, 95)
 
 
@@ -50,7 +49,7 @@ def decouper(texte: str) -> list[str]:
 
 
 def score_lexique(texte: str, langue: str) -> float:
-    """Variete (mots differents) et richesse (part de mots moins courants)."""
+    """Variete et richesse du vocabulaire."""
     mots = decouper(texte)
     fenetres = [mots[i:i + 40] for i in range(max(1, len(mots) - 39))]
     variete = sum(len(set(f)) / len(f) for f in fenetres) / len(fenetres)
@@ -65,34 +64,31 @@ def score_grammaire(nb_erreurs: int, nb_mots: int) -> float:
 
 
 def score_sujet(pertinence: float) -> float:
-    """La reponse parle-t-elle du sujet ? Bornes choisies sur une quarantaine de reponses ecrites a la main :
-    hors sujet, le modele donne autour de -11 ; sur le sujet, presque toujours plus de -8."""
+    """Bornes calibrees sur une quarantaine de reponses : environ -11 hors sujet, plus de -8 sur le sujet."""
     return echelle(pertinence, -11, -7)
 
 
 def score_coherence(sujet: float, texte: str, langue: str) -> float:
-    """Le sujet est-il traite, et les idees sont-elles reliees ?"""
     phrase = " " + re.sub(r"[^\w']+", " ", texte.lower().replace("’", "'")) + " "
     liens = sum(1 for connecteur in CONNECTEURS[langue] if f" {connecteur} " in phrase)
-    # relier ses idees ne rapporte rien si elles sont hors sujet : on multiplie au lieu d'additionner
+    # multiplicatif : les connecteurs ne comptent pas hors sujet
     return sujet * (0.7 + 0.1 * min(liens, 3)) * longueur(decouper(texte))
 
 
 def longueur(mots: list[str]) -> float:
-    """Une reponse de deux phrases ne montre pas assez pour avoir la note maximale."""
+    """Penalise les reponses tres courtes."""
     return 0.5 + 0.5 * min(1.0, len(mots) / 50)
 
 
 def finaliser(scores: dict, niveau: str, hors_sujet: bool = False) -> dict:
-    """Ajoute le score global (moyenne des criteres evalues) et le niveau estime."""
     scores = {critere: None if scores.get(critere) is None else round(scores[critere], 1) for critere in CRITERES}
     evalues = [score for score in scores.values() if score is not None]
     scores["global"] = round(sum(evalues) / len(evalues), 1)
-    # comme a un vrai examen : bien parler ne suffit pas si on ne repond pas a la question
+    # hors sujet : note plafonnee
     if hors_sujet:
         scores["global"] = min(scores["global"], NOTE_MAX_HORS_SUJET)
     rang = NIVEAUX.index(niveau)
-    # depasser le niveau du sujet demande une bonne note, sans aucun critere faible
+    # niveau superieur : bonne note et aucun critere faible
     if scores["global"] >= 80 and min(evalues) >= 65:
         rang += 1
     elif scores["global"] < 50:

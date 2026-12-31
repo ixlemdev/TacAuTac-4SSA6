@@ -27,7 +27,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/** Mode normal (Keycloak). La signature n'est pas vérifiée ici : le décodeur est simulé, le jeton est un nom de rôle. */
+/** Décodeur simulé : le jeton est un nom de rôle. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @AutoConfigureObservability(tracing = false)
@@ -62,13 +62,13 @@ class SecuriteTests {
         }
         mvc.perform(get("/api/sujets").header(HttpHeaders.AUTHORIZATION, "Bearer FAUX"))
                 .andExpect(status().isUnauthorized());
-        // les en-têtes du profil dev n'ouvrent rien en mode normal
+        // en-têtes du profil dev ignorés
         mvc.perform(get("/api/sujets").header("X-Utilisateur-Id", "x").header("X-Utilisateur-Roles", "ADMIN"))
                 .andExpect(status().isUnauthorized());
         mvc.perform(delete("/api/sujets/1")).andExpect(status().isUnauthorized());
     }
 
-    /** seance-service appelle ce endpoint sans jeton. */
+    /** Appelé sans jeton par MS3. */
     @Test
     void leDetailDUnSujetEstOuvert() throws Exception {
         mvc.perform(get("/api/sujets/1")).andExpect(status().isOk());
@@ -77,7 +77,7 @@ class SecuriteTests {
     @Test
     void lesRolesDuJetonSontAppliques() throws Exception {
         appeler(get("/api/sujets"), "APPRENANT", 200);
-        // examen-service relaie le jeton de l'apprenant
+        // jeton relayé par MS4
         appeler(get("/api/sujets/tirage?langue=FR&niveau=B2&certification=DELF"), "APPRENANT", 200);
         appeler(get("/api/sujets/tirage?langue=FR&niveau=B2"), "SERVICE", 200);
         for (String role : List.of("APPRENANT", "ADMIN", "SERVICE")) {

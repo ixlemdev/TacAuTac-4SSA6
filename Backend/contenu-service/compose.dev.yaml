@@ -1,13 +1,11 @@
-# MS2 seul, sans Keycloak, Eureka ni Kafka (profil "dev") : léger, pour KillerCoda par exemple.
-# Depuis Backend/contenu-service :   docker compose -f compose.dev.yaml up -d --build
-# Swagger : http://localhost:8082/swagger-ui.html
+# MS2 seul, profil dev (sans Keycloak, Eureka ni Kafka)
 name: tacautac-ms2-dev
 
 services:
   contenu-service:
     build: .
     ports:
-      # ADRESSE=0.0.0.0 pour une machine de test distante ; sinon ce PC seulement, car il n'y a pas de jeton
+      # sans jeton : localhost uniquement par défaut
       - "${ADRESSE:-127.0.0.1}:8082:8082"
     environment:
       SPRING_PROFILES_ACTIVE: dev

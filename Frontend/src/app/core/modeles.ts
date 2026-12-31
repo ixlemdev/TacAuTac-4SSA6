@@ -1,4 +1,4 @@
-// Formes des réponses de MS2, MS3, MS4, MS5, MS6 et MS-IA (celles de MS1 sont dans models.ts)
+// MS1 : voir models.ts
 import { Langue, NiveauCecrl } from './models';
 
 export type Critere = 'prononciation' | 'fluidite' | 'intonation' | 'lexique' | 'grammaire' | 'coherence';
@@ -19,7 +19,7 @@ export type TypeTache = (typeof TYPES_TACHE)[number];
 
 export interface Page<T> { content: T[]; page: { totalElements: number; totalPages: number; number: number } }
 
-// ---- MS2 ----
+// MS2
 export interface Sujet {
   id: number; titre: string; langue: Langue; niveau: NiveauCecrl; typeTache: TypeTache;
   certification: string | null; consigne: string; tempsParoleSec: number; actif: boolean;
@@ -34,7 +34,7 @@ export interface Parcours {
   id: number; titre: string; langue: Langue; niveauCible: NiveauCecrl; formateurId: string; modules?: Module[];
 }
 
-// ---- MS3 ----
+// MS3
 export interface Seance {
   id: number; apprenantId: string; sujetId: number; langue: Langue; niveau: NiveauCecrl;
   contexte: 'ENTRAINEMENT' | 'EXAMEN'; examenId: number | null; statut: string; dateDebut: string;
@@ -44,7 +44,7 @@ export interface Enregistrement {
   statutAnalyse: 'EN_ATTENTE' | 'TERMINEE' | 'ECHEC'; analyseId: string | null; scoreGlobal: number | null;
 }
 
-// ---- MS-IA ----
+// MS-IA
 export type Scores = Record<Critere, number | null> & { global: number; niveauEstime: NiveauCecrl };
 export interface Analyse {
   id: string; enregistrementId: number; apprenantId: string; sujetId: number | null; langue: Langue; niveau: NiveauCecrl;
@@ -56,7 +56,7 @@ export interface Analyse {
   validation: { formateurId: string; scoresAjustes: Scores; commentaire: string; dateValidation: string } | null;
 }
 
-// ---- MS4 ----
+// MS4
 export interface Examen {
   id: number; apprenantId: string; certification: string; langue: Langue; niveauVise: NiveauCecrl; sujetId: number;
   statut: string; noteEstimee: number | null; niveauAtteint: string | null; dateFin: string | null;
@@ -70,7 +70,7 @@ export interface Bilan {
   statut: string; noteSur25: number | null; niveauAtteint: string | null; parties: PartieExamen[]; conseils: string[];
 }
 
-// ---- MS5 ----
+// MS5
 export interface Suivi {
   apprenantId: string; langue: Langue; niveauCible: NiveauCecrl; niveauEstime: NiveauCecrl | null; ecartCible: number | null;
   moyennesParCritere: Record<string, number>; nbSeances: number; derniereActivite: string | null;
@@ -88,7 +88,7 @@ export interface Synthese {
 }
 export interface Alerte { id: number; apprenantId: string; type: string; message: string; date: string; traitee: boolean }
 
-// ---- MS6 ----
+// MS6
 export const TYPES_NOTIFICATION = [
   'FEEDBACK_PRET', 'ANALYSE_ECHOUEE', 'NOTE_VALIDEE', 'EPREUVE_TERMINEE', 'NIVEAU_ATTEINT', 'ALERTE_APPRENANT',
   'RAPPEL_ENTRAINEMENT', 'MESSAGE_ADMIN',

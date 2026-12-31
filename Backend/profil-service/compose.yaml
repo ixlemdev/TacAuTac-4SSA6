@@ -1,7 +1,4 @@
-# MS1 seul sous Docker : profil-service + MySQL + Kafka.
-# Depuis Backend/profil-service :   docker compose up -d --build
-# Swagger : http://localhost:8081/swagger-ui.html
-# Arrêter : docker compose down      (ajouter -v pour effacer aussi la base)
+# MS1 seul : profil-service, MySQL et Kafka
 name: tacautac-ms1
 
 services:
@@ -10,7 +7,7 @@ services:
     environment:
       MYSQL_RANDOM_ROOT_PASSWORD: "yes"
     volumes:
-      # crée la base tacautac_profil et l'utilisateur profil_user au premier démarrage
+      # création de la base et de l'utilisateur
       - ../mysql-init/01-profil.sql:/docker-entrypoint-initdb.d/01-profil.sql:ro
       - donnees-profil:/var/lib/mysql
     healthcheck:
@@ -34,7 +31,7 @@ services:
   profil-service:
     build: .
     ports:
-      # accessible seulement depuis ce PC : en mode dev, il n'y a pas de Keycloak
+      # mode dev, sans Keycloak : localhost uniquement
       - "127.0.0.1:8081:8081"
     depends_on:
       mysql-profil:
@@ -42,8 +39,7 @@ services:
       kafka:
         condition: service_started
     environment:
-      # "dev" : utilisateur lu dans les en-têtes X-Utilisateur-*, tant que Keycloak n'est pas prêt.
-      # Les lignes suivantes remplacent la base H2 du mode dev par MySQL et activent Kafka.
+      # profil dev, avec MySQL et Kafka
       SPRING_PROFILES_ACTIVE: dev
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql-profil:3306/tacautac_profil?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
       SPRING_DATASOURCE_USERNAME: profil_user
@@ -51,7 +47,7 @@ services:
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
       SPRING_KAFKA_LISTENER_AUTO_STARTUP: "true"
       KAFKA_BOOTSTRAP: kafka:9092
-      # Eureka tourne encore hors Docker
+      # Eureka hors Docker
       EUREKA_ENABLED: "false"
 
 volumes:

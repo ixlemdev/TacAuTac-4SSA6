@@ -7,9 +7,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/**
- * Événement Kafka examen.termine émis par MS4 (examen-service).
- */
+/** Topic examen.termine */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

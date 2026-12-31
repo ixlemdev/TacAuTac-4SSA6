@@ -30,7 +30,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/** API complète sur une base H2 en mémoire, avec les 4 sujets de départ. Utilisateur donné par les en-têtes de test. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("dev")
@@ -43,8 +42,6 @@ class ContenuApiTests {
 
     @Autowired
     private MockMvc mvc;
-
-    // ---------- sujets
 
     @Test
     void cycleDeVieDUnSujet() throws Exception {
@@ -105,7 +102,7 @@ class ContenuApiTests {
         lire("/api/sujets/tirage?langue=EN&niveau=C1&certification=TOEFL").andExpect(status().isNotFound());
     }
 
-    /** Champs lus par SujetDto de seance-service et par Sujets de examen-service. */
+    /** Champs lus par MS3 et MS4. */
     @Test
     void contratLuParSeanceEtExamen() throws Exception {
         mvc.perform(get("/api/sujets/1")).andExpect(status().isOk())
@@ -156,8 +153,6 @@ class ContenuApiTests {
         envoyer(post("/api/sujets"), "f1", "FORMATEUR",
                 SUJET.formatted("Titre", "B2", "DELF").replace("Pourquoi ?", " ")).andExpect(status().isBadRequest());
     }
-
-    // ---------- parcours, modules, exercices
 
     @Test
     void unParcoursSeConstruitEtSeRelitDansLOrdre() throws Exception {
@@ -269,8 +264,6 @@ class ContenuApiTests {
                 .andExpect(jsonPath("$.erreurs.sujetId").exists());
     }
 
-    // ---------- droits et ressources absentes
-
     @Test
     void seulLAuteurModifieEtLAdminSeulementLesSujets() throws Exception {
         String corps = SUJET.formatted("Droits", "B1", "DELF");
@@ -303,8 +296,6 @@ class ContenuApiTests {
         envoyer(post("/api/modules/9999/exercices"), "f1", "FORMATEUR", "{\"titre\":\"E\",\"sujetId\":1}")
                 .andExpect(status().isNotFound());
     }
-
-    // ---------- outils
 
     private ResultActions lire(String url) throws Exception {
         return envoyer(get(url), "e1", "APPRENANT", null);

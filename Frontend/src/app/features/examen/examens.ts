@@ -5,7 +5,6 @@ import { ApiService } from '../../core/api.service';
 import { Examen, Sujet } from '../../core/modeles';
 import { Messages, PageBase } from '../../shared/page';
 
-// Épreuves blanches de l'apprenant (MS4).
 @Component({
   selector: 'app-examens',
   imports: [DatePipe, Messages],
@@ -45,7 +44,7 @@ export class Examens extends PageBase implements OnInit {
   protected readonly examens = signal<Examen[]>([]);
 
   ngOnInit(): void {
-    // on propose seulement les épreuves pour lesquelles MS2 a un sujet
+    // seulement les épreuves qui ont un sujet dans MS2
     this.faire(this.api.sujets({}), (l) => {
       const vus = new Map(l.filter((s) => s.certification).map((s) => [`${s.certification} ${s.langue} ${s.niveau}`, s]));
       this.choix.set([...vus.values()]);

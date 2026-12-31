@@ -17,7 +17,7 @@ spring:
       path: /h2-console
   jackson:
     deserialization:
-      # MS4 peut annoncer A2 (épreuve B1 ratée) : niveau hors B1-C2, lu comme absent au lieu de bloquer le message
+      # A2 possible (épreuve B1 ratée) : lu comme null
       read-unknown-enum-values-as-null: true
   jpa:
     database-platform: org.hibernate.dialect.H2Dialect

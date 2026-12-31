@@ -1,12 +1,11 @@
-# MS3 : seances et enregistrements audio (Islem). 2 pods : la Gateway partage les demandes entre eux,
-# et si un pod tombe, l'autre repond pendant que Kubernetes en recree un.
+# 2 pods : repartition de charge et tolerance aux pannes
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: seance-service
 spec:
   replicas: 2
-  # mise a jour : attendre que le nouveau pod reste pret 20 s (le temps qu'Eureka et la Gateway le voient) avant d'arreter l'ancien
+  # laisse le temps a Eureka et a la Gateway de voir le nouveau pod
   minReadySeconds: 20
   selector:
     matchLabels: { app: seance-service }
@@ -34,9 +33,8 @@ spec:
             - { name: DB_PASSWORD, valueFrom: { secretKeyRef: { name: mots-de-passe, key: seance-db } } }
             - { name: AUDIO_DIR, value: "/data/audio" }
             - { name: DONNEES_DEMO, value: "false" }
-          # avant l'arret : 5 s pour que plus personne ne lui envoie de demande
+          # laisse finir les requetes en cours
           lifecycle: { preStop: { sleep: { seconds: 5 } } }
-          # pret = il peut recevoir des demandes ; vivant = sinon Kubernetes le relance
           startupProbe: { httpGet: { path: /actuator/health, port: 8083 }, periodSeconds: 5, timeoutSeconds: 5, failureThreshold: 60 }
           readinessProbe: { httpGet: { path: /actuator/health, port: 8083 }, periodSeconds: 10, timeoutSeconds: 5 }
           livenessProbe: { tcpSocket: { port: 8083 }, periodSeconds: 10, failureThreshold: 3 }

@@ -13,7 +13,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 
-/** E-mail à envoyer, enregistré dans la même transaction que la notification : il ne peut pas être perdu. */
+/** Enregistré dans la même transaction que la notification. */
 @Entity
 @Table(name = "envoi_email")
 public class EnvoiEmail {
@@ -52,7 +52,7 @@ public class EnvoiEmail {
         statut = StatutEnvoi.ENVOYE;
     }
 
-    /** Serveur de mail en panne : abandon après 3 tentatives. */
+    /** Abandon après 3 tentatives. */
     public void rater(String raison) {
         essayer(raison);
         if (tentatives >= TENTATIVES_MAX) {
@@ -60,13 +60,13 @@ public class EnvoiEmail {
         }
     }
 
-    /** Inutile de réessayer : l'utilisateur n'a pas d'adresse. */
+    /** Pas d'adresse : inutile de réessayer. */
     public void abandonner(String raison) {
         essayer(raison);
         statut = StatutEnvoi.ECHEC;
     }
 
-    /** MS1 en panne : l'envoi n'a pas été tenté, il reste en attente. */
+    /** MS1 en panne : reste en attente. */
     public void reporter(String raison) {
         dernierEssai = LocalDateTime.now();
         erreur = couper(raison);

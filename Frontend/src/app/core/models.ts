@@ -1,4 +1,4 @@
-// Types copiés du contrat openapi-profil-service.yaml (MS1)
+// MS1, voir openapi-profil-service.yaml
 
 export type Langue = 'FR' | 'EN';
 export type NiveauCecrl = 'B1' | 'B2' | 'C1' | 'C2';

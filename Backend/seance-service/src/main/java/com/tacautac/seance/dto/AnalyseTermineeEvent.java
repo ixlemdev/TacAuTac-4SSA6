@@ -1,5 +1,5 @@
 package com.tacautac.seance.dto;
 
-/** Message lu dans analyse.terminee et analyse.validee */
+/** Topic analyse.terminee */
 public record AnalyseTermineeEvent(String analyseId, Long enregistrementId, Double scoreGlobal) {
 }

@@ -7,10 +7,7 @@ import lombok.NoArgsConstructor;
 
 import java.util.List;
 
-/**
- * Synthèse de progression d'un groupe pour le formateur.
- * En cas d'indisponibilité de MS1 : profilServiceDisponible = false et message = "groupe indisponible".
- */
+/** profilServiceDisponible = false si MS1 ne répond pas. */
 @Data
 @Builder
 @NoArgsConstructor
@@ -31,7 +28,7 @@ public class GroupeSyntheseDTO {
         private String prenom;
         private String niveauEstime;
         private Double scoreMoyenGlobal;
-        /** Tendance récente : HAUSSE, STABLE, BAISSE ou INCONNU. */
+        /** HAUSSE, STABLE, BAISSE ou INCONNU */
         private String tendance;
         private Integer nbSeances;
     }

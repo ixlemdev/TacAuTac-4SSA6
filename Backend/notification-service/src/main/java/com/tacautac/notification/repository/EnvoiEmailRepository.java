@@ -8,7 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface EnvoiEmailRepository extends JpaRepository<EnvoiEmail, Long> {
 
-    // charge aussi la notification, lue au moment de l'envoi
+    // charge aussi la notification
     @EntityGraph(attributePaths = "notification")
     List<EnvoiEmail> findTop50ByStatutOrderByIdAsc(StatutEnvoi statut);
 

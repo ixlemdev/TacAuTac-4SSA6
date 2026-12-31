@@ -9,17 +9,13 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
 
-/**
- * Client Feign synchrone vers MS1 (profil-service).
- * Protégé par Resilience4j (timeout 3 s, circuit breaker, fallback).
- */
 @FeignClient(name = "profil-service", fallbackFactory = ProfilFeignFallbackFactory.class)
 public interface ProfilFeignClient {
 
     @GetMapping("/api/groupes/{id}/membres")
     List<ProfilDTO> getGroupeMembres(@PathVariable("id") Long groupeId);
 
-    /** Groupes d'un formateur, et contenant cet apprenant si membreId est donné. */
+    /** membreId facultatif */
     @GetMapping("/api/groupes")
     List<GroupeDTO> rechercherGroupes(@RequestParam("formateurId") String formateurId,
                                       @RequestParam(value = "membreId", required = false) String membreId);

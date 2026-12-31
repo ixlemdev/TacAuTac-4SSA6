@@ -17,7 +17,7 @@ public class AudioProducer {
         this.kafkaTemplate = kafkaTemplate;
     }
 
-    // appelee seulement quand l'enregistrement est vraiment sauvegarde en base
+    // apres le commit
     @TransactionalEventListener
     public void envoyer(AudioRecuEvent evenement) {
         kafkaTemplate.send(KafkaConfig.AUDIO_RECU, evenement.apprenantId(), evenement);

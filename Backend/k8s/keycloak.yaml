@@ -1,4 +1,3 @@
-# Keycloak : comptes, roles et jetons
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -24,7 +23,6 @@ spec:
             - { name: KC_BOOTSTRAP_ADMIN_PASSWORD, valueFrom: { secretKeyRef: { name: mots-de-passe, key: keycloak-admin } } }
             - { name: KC_HOSTNAME, value: "http://localhost:8180" }
             - { name: KC_HOSTNAME_BACKCHANNEL_DYNAMIC, value: "true" }
-          # pret = il peut recevoir des demandes ; vivant = sinon Kubernetes le relance
           startupProbe: { tcpSocket: { port: 8080 }, periodSeconds: 5, timeoutSeconds: 5, failureThreshold: 60 }
           readinessProbe: { tcpSocket: { port: 8080 }, periodSeconds: 10, timeoutSeconds: 5 }
           livenessProbe: { tcpSocket: { port: 8080 }, periodSeconds: 10, failureThreshold: 3 }
@@ -35,10 +33,10 @@ spec:
             - { name: realm, mountPath: /opt/keycloak/data/import }
             - { name: theme, mountPath: /opt/keycloak/themes/tacautac/login }
       volumes:
-        # le realm exporte du dossier keycloak, copie par kustomization.yaml
+        # realm, via kustomization.yaml
         - name: realm
           configMap: { name: keycloak-realm }
-        # couleurs de la page de connexion
+        # theme
         - name: theme
           configMap:
             name: keycloak-theme
@@ -55,13 +53,12 @@ spec:
   ports:
     - { name: http, port: 8080, targetPort: 8080 }
 ---
-# le navigateur passe par localhost:8180, les services par keycloak:8080
+# localhost:8180 pour le navigateur, keycloak:8080 pour les services
 apiVersion: v1
 kind: Service
 metadata:
   name: keycloak-externe
 spec:
-  # LoadBalancer : visible depuis le Mac, sur localhost
   type: LoadBalancer
   selector: { app: keycloak }
   ports:

@@ -8,9 +8,6 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
-/**
- * DTO Alerte : données retournées par l'API REST.
- */
 @Data
 @Builder
 @NoArgsConstructor

@@ -19,7 +19,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-/** Principal : l'utilisateur du jeton. getName() renvoie son sub Keycloak. */
+/** Principal.getName() = sub Keycloak */
 @RestController
 @RequestMapping("/api/notifications")
 @Tag(name = "Notifications", description = "MS6 : notifications de l'utilisateur connecté")

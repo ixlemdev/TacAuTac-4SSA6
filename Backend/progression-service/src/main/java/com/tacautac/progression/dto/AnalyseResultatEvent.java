@@ -12,10 +12,7 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
-/**
- * Événement Kafka analyse.terminee reçu depuis MS-IA (analyse-service).
- * Champs alignés sur le JSON publié par MS-IA : contexte, niveau, prononciation, etc.
- */
+/** Topic analyse.terminee */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

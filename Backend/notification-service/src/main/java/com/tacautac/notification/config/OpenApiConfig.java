@@ -12,7 +12,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 
-/** Bouton "Authorize" de Swagger : un jeton Keycloak, ou les en-têtes de test en profil "dev". */
 @Configuration
 public class OpenApiConfig {
 
@@ -36,7 +35,7 @@ public class OpenApiConfig {
                         .title("MS6 notification-service - Tac au Tac")
                         .version("0.0.1")
                         .description("Notifications en temps réel et par e-mail, préférences et rappels d'entraînement."))
-                // adresse relative : par la Gateway (8080) ou directement sur 8086
+                // relative : Gateway ou accès direct
                 .servers(List.of(new Server().url("/")))
                 .components(composants)
                 .addSecurityItem(exigence);

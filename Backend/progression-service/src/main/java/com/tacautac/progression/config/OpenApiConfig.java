@@ -15,7 +15,7 @@ public class OpenApiConfig {
     @Bean
     public OpenAPI progressionOpenApi() {
         return new OpenAPI()
-                // adresse relative : « Try it out » marche aussi à travers la Gateway
+                // relative : Gateway ou accès direct
                 .addServersItem(new Server().url("/"))
                 .components(new Components().addSecuritySchemes("bearerAuth", new SecurityScheme()
                         .type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")))

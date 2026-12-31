@@ -1,8 +1,7 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { RoleMetier } from './models';
 
-// Utilisateur "simulé" pour tester sans Keycloak (profil Spring dev).
-// Il est gardé dans le localStorage du navigateur.
+// Mode dev : utilisateur simulé, gardé dans le localStorage
 export interface UtilisateurDev {
   id: string;
   roles: RoleMetier[];
@@ -37,7 +36,7 @@ export class UtilisateurDevService {
       const brut = localStorage.getItem(CLE);
       if (brut) return JSON.parse(brut) as UtilisateurDev;
     } catch {
-      /* valeur illisible : on reprend l'exemple */
+      /* valeur illisible */
     }
     return UTILISATEURS_EXEMPLE[0];
   }

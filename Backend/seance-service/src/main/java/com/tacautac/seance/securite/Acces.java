@@ -7,7 +7,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Qui a le droit de toucher a quelle seance ? L'utilisateur est lu dans le jeton, jamais dans la requete. */
 @Component
 public class Acces {
 
@@ -17,7 +16,7 @@ public class Acces {
         this.profilClient = profilClient;
     }
 
-    /** Identifiant Keycloak (sub) de l'utilisateur connecte. */
+    /** sub Keycloak */
     public String id() {
         return utilisateur().getName();
     }
@@ -27,14 +26,14 @@ public class Acces {
                 .anyMatch(autorite -> autorite.getAuthority().equals("ROLE_" + role));
     }
 
-    /** Deposer, modifier, supprimer : seulement l'apprenant a qui appartient la seance. */
+    /** Ecriture : l'apprenant de la seance uniquement. */
     public void verifierProprietaire(String apprenantId) {
         if (!id().equals(apprenantId)) {
             throw refus();
         }
     }
 
-    /** Lire : l'apprenant lui-meme, un ADMIN, ou un FORMATEUR qui l'a dans un de ses groupes (demande a MS1). */
+    /** Lecture : l'apprenant, un ADMIN, ou un FORMATEUR de son groupe (MS1). */
     public void verifierLecture(String apprenantId) {
         if (id().equals(apprenantId) || aRole("ADMIN")) {
             return;

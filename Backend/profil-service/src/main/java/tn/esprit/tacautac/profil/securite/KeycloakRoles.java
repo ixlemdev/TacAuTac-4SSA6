@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/** Lit les rôles du realm dans le claim Keycloak realm_access.roles. */
+/** Claim realm_access.roles. */
 public final class KeycloakRoles {
 
     private KeycloakRoles() {

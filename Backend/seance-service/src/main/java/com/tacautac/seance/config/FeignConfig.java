@@ -11,7 +11,7 @@ import org.springframework.security.oauth2.client.OAuth2AuthorizedClientProvider
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 
-/** MS3 appelle MS1 et MS2 avec son propre jeton (role SERVICE), demande a Keycloak par "client credentials". */
+/** Jeton de service (client credentials) ajoute aux appels vers MS1 et MS2. */
 @Configuration
 public class FeignConfig {
 
@@ -29,7 +29,6 @@ public class FeignConfig {
         };
     }
 
-    /** Garde le jeton et en redemande un seulement quand il expire. */
     @Bean
     public OAuth2AuthorizedClientManager gestionnaireJetons(ClientRegistrationRepository clients,
                                                             OAuth2AuthorizedClientService jetons) {

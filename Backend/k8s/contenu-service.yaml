@@ -1,11 +1,10 @@
-# MS2 : sujets et parcours (Aziz)
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: contenu-service
 spec:
   replicas: 1
-  # la base H2 est un fichier : arreter l'ancien pod avant de lancer le nouveau
+  # fichier H2 : un seul pod a la fois
   strategy: { type: Recreate }
   selector:
     matchLabels: { app: contenu-service }
@@ -28,9 +27,7 @@ spec:
           env:
             - { name: EUREKA_INSTANCE_HOSTNAME, value: "contenu-service" }
             - { name: H2_DIR, value: "/data" }
-          # avant l'arret : 5 s pour que plus personne ne lui envoie de demande
           lifecycle: { preStop: { sleep: { seconds: 5 } } }
-          # pret = il peut recevoir des demandes ; vivant = sinon Kubernetes le relance
           startupProbe: { httpGet: { path: /actuator/health, port: 8082 }, periodSeconds: 5, timeoutSeconds: 5, failureThreshold: 60 }
           readinessProbe: { httpGet: { path: /actuator/health, port: 8082 }, periodSeconds: 10, timeoutSeconds: 5 }
           livenessProbe: { tcpSocket: { port: 8082 }, periodSeconds: 10, failureThreshold: 3 }

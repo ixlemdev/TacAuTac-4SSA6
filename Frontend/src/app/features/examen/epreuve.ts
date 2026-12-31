@@ -7,7 +7,6 @@ import { UtilisateurDevService } from '../../core/utilisateur-dev.service';
 import { Enregistreur, SonPret } from '../../shared/enregistreur';
 import { Messages, PageBase } from '../../shared/page';
 
-// Une épreuve : préparation, monologue, interaction, analyse, bilan, attestation.
 @Component({
   selector: 'app-epreuve',
   imports: [RouterLink, Enregistreur, Messages],

@@ -1,4 +1,3 @@
-# 1. fabriquer le site avec Node    2. garder seulement les fichiers, servis par nginx
 FROM node:24-alpine AS fabrication
 WORKDIR /app
 COPY package.json package-lock.json ./

@@ -1,9 +1,4 @@
-# MS6 et tout ce qu'il lui faut : Kafka, Keycloak, Mailpit, Eureka et la Gateway.
-# Pour lancer toute l'application : ../compose.yaml, qui inclut ce fichier.
-# Depuis Backend/notification-service :   docker compose up -d --build
-# Gateway : http://localhost:8080   Swagger : http://localhost:8086/swagger-ui.html
-# Keycloak : http://localhost:8180  E-mails : http://localhost:8025
-# Arrêter : docker compose down     (ajouter -v pour effacer aussi la base)
+# MS6 et ses dépendances. Application complète : ../compose.yaml
 name: tacautac-ms6
 
 services:
@@ -14,7 +9,7 @@ services:
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
-      # INTERNE pour les conteneurs (kafka:29092), EXTERNE pour ce PC (localhost:9092)
+      # INTERNE : conteneurs, EXTERNE : poste local
       KAFKA_LISTENERS: INTERNE://:29092,EXTERNE://:9092,CONTROLLER://:9093
       KAFKA_ADVERTISED_LISTENERS: INTERNE://kafka:29092,EXTERNE://localhost:9092
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNE:PLAINTEXT,EXTERNE:PLAINTEXT,CONTROLLER:PLAINTEXT
@@ -22,7 +17,6 @@ services:
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-    # prêt quand le port répond : les services qui en dépendent attendent ce signal pour démarrer
     healthcheck:
       test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/9092"]
       interval: 5s
@@ -37,7 +31,7 @@ services:
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
-      # les jetons portent toujours cet émetteur, même demandés par un conteneur
+      # émetteur fixe des jetons
       KC_HOSTNAME: http://localhost:8180
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
     volumes:

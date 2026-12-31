@@ -3,7 +3,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable } from 'rxjs';
 import { messageErreur } from '../core/message-erreur';
 
-// Ce que toutes les pages font : appeler une API, puis afficher le résultat ou l'erreur.
 @Directive()
 export abstract class PageBase {
   private readonly destruction = inject(DestroyRef);
@@ -14,7 +13,6 @@ export abstract class PageBase {
   protected faire<T>(appel: Observable<T>, suite: (reponse: T) => void = () => {}, message?: string): void {
     this.enCours.set(true);
     this.erreur.set(null);
-    // si on quitte la page, on arrête d'attendre la réponse
     appel.pipe(takeUntilDestroyed(this.destruction)).subscribe({
       next: (reponse) => {
         this.enCours.set(false);

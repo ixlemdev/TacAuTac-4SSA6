@@ -5,7 +5,6 @@ spring:
   application:
     name: profil-service
   config:
-    # Le service démarre même si le Config Server est arrêté
     import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
   datasource:
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/tacautac_profil?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
@@ -21,9 +20,9 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          # émetteur attendu dans le champ "iss" du JWT (realm tacautac)
+          # iss attendu
           issuer-uri: ${KEYCLOAK_ISSUER:http://localhost:8180/realms/tacautac}
-          # clés publiques de Keycloak (sous Docker : http://keycloak:8180/...)
+          # clés publiques
           jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/tacautac/protocol/openid-connect/certs}
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
@@ -31,7 +30,7 @@ spring:
       group-id: profil-service
       auto-offset-reset: earliest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      # ErrorHandlingDeserializer : un message illisible part en DLT au lieu de bloquer le consommateur
+      # message illisible : DLT au lieu de bloquer le consommateur
       value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
       properties:
         spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
@@ -39,7 +38,7 @@ spring:
         spring.json.use.type.headers: false
         spring.json.trusted.packages: "*"
     producer:
-      # utilisé seulement pour envoyer les messages en échec vers niveau.estime.maj.DLT
+      # envoi vers la DLT
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
 
 tacautac:
@@ -49,7 +48,6 @@ tacautac:
 
 eureka:
   client:
-    # EUREKA_ENABLED=false pour lancer le service seul, sans Eureka
     enabled: ${EUREKA_ENABLED:true}
     service-url:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
@@ -63,7 +61,6 @@ management:
         include: health,info,metrics
   info:
     env:
-      # publie les propriétés info.* dans /actuator/info
       enabled: true
 
 info:

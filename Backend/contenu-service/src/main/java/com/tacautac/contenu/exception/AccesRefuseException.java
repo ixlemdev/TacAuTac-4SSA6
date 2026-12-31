@@ -1,6 +1,6 @@
 package com.tacautac.contenu.exception;
 
-/** L'utilisateur a le bon rôle, mais il n'est pas l'auteur de la ressource. */
+/** Bon rôle, mais pas l'auteur. */
 public class AccesRefuseException extends RuntimeException {
 
     public AccesRefuseException(String message) {

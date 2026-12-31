@@ -8,7 +8,6 @@ import { ProfilApiService } from '../../core/profil-api.service';
 import { UtilisateurDevService } from '../../core/utilisateur-dev.service';
 import { Messages, PageBase } from '../../shared/page';
 
-// Tableau de bord du formateur : la synthèse d'un groupe et ses alertes (MS5, avec les membres donnés par MS1).
 @Component({
   selector: 'app-suivi',
   imports: [DatePipe, DecimalPipe, RouterLink, Messages],

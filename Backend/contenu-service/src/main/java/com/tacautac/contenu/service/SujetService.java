@@ -39,7 +39,7 @@ public class SujetService {
                 .map(SujetResumeDto::depuis);
     }
 
-    /** Un sujet archivé reste lisible : d'anciennes séances y font référence. */
+    /** Les sujets archivés restent lisibles. */
     @Transactional(readOnly = true)
     public SujetDto consulter(Long id) {
         return SujetDto.depuis(trouver(id));
@@ -87,7 +87,6 @@ public class SujetService {
                 .orElseThrow(() -> new RessourceIntrouvableException("Sujet introuvable : " + id));
     }
 
-    /** Remplace tous les champs et toutes les relances. */
     private static void appliquer(Sujet sujet, SujetRequest d) {
         sujet.modifier(d.titre().trim(), d.langue(), d.niveau(), d.typeTache(), nettoyer(d.certification()),
                 d.consigne().trim(), nettoyer(d.documentDeclencheur()), d.tempsPreparationSec(), d.tempsParoleSec());

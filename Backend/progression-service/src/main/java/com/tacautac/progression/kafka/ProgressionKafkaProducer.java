@@ -8,11 +8,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 
-/**
- * Producteur Kafka de MS5 :
- * - niveau.estime.maj → consommé par MS1 et MS6
- * - alerte.creee      → consommé par MS6 (notification-service)
- */
 @Component
 @RequiredArgsConstructor
 @Slf4j

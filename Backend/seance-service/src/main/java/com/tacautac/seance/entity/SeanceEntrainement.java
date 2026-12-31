@@ -10,7 +10,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 
-/** Séance d'entraînement oral sur un sujet de MS2. */
 @Entity
 @Table(name = "seance_entrainement")
 public class SeanceEntrainement {
@@ -62,7 +61,7 @@ public class SeanceEntrainement {
         this.dateDebut = dateDebut;
     }
 
-    /** La seance est le passage d'un examen de MS4 : le contexte et examenId suivront l'audio jusqu'a MS-IA. */
+    /** Seance liee a un examen de MS4. */
     public void rattacherExamen(Long examenId) {
         this.contexte = ContexteSeance.EXAMEN;
         this.examenId = examenId;

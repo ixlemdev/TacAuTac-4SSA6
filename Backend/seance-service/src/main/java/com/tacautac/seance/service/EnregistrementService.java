@@ -156,7 +156,7 @@ public class EnregistrementService {
         return enregistrement;
     }
 
-    /** Le fichier audio, pour l'apprenant, son formateur, ou MS-IA (role SERVICE) qui doit l'analyser. */
+    /** Apprenant, son formateur, ou MS-IA. */
     @Transactional(readOnly = true)
     public AudioDto audio(Long id) {
         Enregistrement enregistrement = trouver(id);

@@ -7,10 +7,7 @@ import org.springframework.stereotype.Component;
 import tn.esprit.tacautac.profil.dto.NiveauEstimeEvent;
 import tn.esprit.tacautac.profil.service.IProfilService;
 
-/**
- * Consomme niveau.estime.maj (publié par MS5) et met à jour niveauActuel du profil.
- * Idempotent : recevoir deux fois le même événement donne le même résultat.
- */
+/** Idempotent. */
 @Slf4j
 @Component
 @RequiredArgsConstructor

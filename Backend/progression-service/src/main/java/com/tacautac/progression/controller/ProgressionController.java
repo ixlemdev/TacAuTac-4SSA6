@@ -18,10 +18,6 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalDate;
 import java.util.List;
 
-/**
- * Contrôleur REST de MS5 (progression-service).
- * Contrat conforme au Dossier_Technique_TacAuTac.docx (section 4.6).
- */
 @RestController
 @RequestMapping("/api/progression")
 @RequiredArgsConstructor

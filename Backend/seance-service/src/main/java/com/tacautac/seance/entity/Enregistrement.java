@@ -13,7 +13,6 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 
-/** Enregistrement audio déposé dans une séance ; le fichier est sur disque, la base garde ses métadonnées. */
 @Entity
 @Table(name = "enregistrement")
 public class Enregistrement {

@@ -9,11 +9,10 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.reactive.CorsWebFilter;
 import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
 
-/** Autorise le Front Angular (port 4200) a appeler la Gateway (port 8080) depuis le navigateur. */
 @Configuration
 public class CorsConfig {
 
-    // avant la securite : la requete OPTIONS envoyee par le navigateur ne porte jamais de jeton
+    // avant la securite : le preflight OPTIONS n'a pas de jeton
     @Bean
     @Order(Ordered.HIGHEST_PRECEDENCE)
     public CorsWebFilter corsWebFilter() {

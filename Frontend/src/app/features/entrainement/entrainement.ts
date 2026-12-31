@@ -9,7 +9,6 @@ import { ProfilApiService } from '../../core/profil-api.service';
 import { Enregistreur, SonPret } from '../../shared/enregistreur';
 import { Messages, PageBase } from '../../shared/page';
 
-// Choisir un sujet (MS2), parler (MS3), attendre le feedback (MS-IA).
 @Component({
   selector: 'app-entrainement',
   imports: [FormsModule, RouterLink, Enregistreur, Messages],
@@ -87,7 +86,7 @@ export class Entrainement extends PageBase implements OnInit {
   protected readonly consentement = computed(() => this.profil()?.consentementVocal);
 
   ngOnInit(): void {
-    // un exercice recommandé ouvre directement son sujet : /entrainement?sujet=3
+    // /entrainement?sujet=3
     const demande = new URLSearchParams(location.search).get('sujet');
     if (demande) this.ouvrir(Number(demande));
     this.profils.moi().subscribe({
@@ -118,7 +117,6 @@ export class Entrainement extends PageBase implements OnInit {
       this.api.ouvrirSeance(sujet.id).pipe(
         switchMap((seance) => this.api.deposer(seance.id, son, dureeSec)),
         switchMap((e) => this.api.attendreAnalyse(e.id)),
-        // en cas d'erreur, le micro redevient disponible
         finalize(() => this.attente.set('')),
       ),
       (analyse) => void this.router.navigate(['/analyses', analyse!.id]),

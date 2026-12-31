@@ -60,7 +60,7 @@ class Examens {
             && realm.get("roles") instanceof List<?> roles && roles.contains(role);
     }
 
-    /** L'apprenant lui-même, un ADMIN, ou un FORMATEUR qui a cet apprenant dans un de ses groupes (demandé à MS1). */
+    /** L'apprenant, un ADMIN, ou un FORMATEUR de son groupe (MS1). */
     private void lecture(Jwt jwt, String id) {
         if (id.equals(jwt.getSubject()) || role(jwt,"ADMIN")) return;
         verifier(role(jwt,"FORMATEUR"), FORBIDDEN, "Accès refusé");

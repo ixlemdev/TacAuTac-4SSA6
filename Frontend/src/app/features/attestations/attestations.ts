@@ -6,7 +6,6 @@ import { ApiService } from '../../core/api.service';
 import { DetailExamen } from '../../core/modeles';
 import { Messages, PageBase } from '../../shared/page';
 
-// L'administrateur délivre ou révoque les attestations des épreuves terminées (MS4).
 @Component({
   selector: 'app-attestations',
   imports: [DatePipe, RouterLink, Messages],

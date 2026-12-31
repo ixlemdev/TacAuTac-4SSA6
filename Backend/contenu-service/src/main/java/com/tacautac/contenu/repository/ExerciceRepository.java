@@ -9,7 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface ExerciceRepository extends JpaRepository<Exercice, Long> {
 
-    /** Le niveau est celui du sujet. Un sujet archivé n'est plus proposé. */
+    /** Sujets archivés exclus. */
     @Query("""
             select e from Exercice e join fetch e.sujet s
             where e.critereCible = :critere and s.niveau = :niveau and s.actif = true

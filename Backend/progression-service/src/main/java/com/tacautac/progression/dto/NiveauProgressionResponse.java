@@ -8,11 +8,6 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/**
- * Réponse au contrat synchrone OpenFeign MS1 -> MS5 (Pièce 7).
- * GET /api/progressions/{apprenantId}/niveau?langue=EN
- * 200 -> {"apprenantId": "a1", "langue": "EN", "niveau": "B1"}
- */
 @Data
 @Builder
 @NoArgsConstructor

@@ -42,7 +42,7 @@ public class RappelEntrainement {
 
     private LocalDateTime dernierEnvoi;
 
-    // un rappel réglé sur une heure déjà passée ne part pas le jour même
+    // heure déjà passée : pas de rappel le jour même
     @Column(nullable = false)
     private LocalDateTime dateReglage;
 
@@ -61,7 +61,7 @@ public class RappelEntrainement {
         this.dateReglage = maintenant;
     }
 
-    /** Vrai aux jours choisis, une fois l'heure passée, sans pratique ni rappel déjà envoyé ce jour-là. */
+    /** Jour choisi, heure passée, ni pratique ni rappel ce jour-là. */
     public boolean doitPartir(LocalDateTime maintenant) {
         LocalDate aujourdhui = maintenant.toLocalDate();
         LocalDateTime prevu = aujourdhui.atTime(heure);

@@ -33,7 +33,7 @@ public class Parcours {
     @Column(nullable = false)
     private NiveauCecrl niveauCible;
 
-    /** Créateur : sub du jeton Keycloak (référence MS1). */
+    /** sub Keycloak */
     @Column(nullable = false, length = 64)
     private String formateurId;
 
@@ -57,7 +57,7 @@ public class Parcours {
         this.niveauCible = niveauCible;
     }
 
-    /** Sans ordre, le module est placé à la fin. */
+    /** Sans ordre : à la fin. */
     public ModuleParcours ajouterModule(String titre, Integer ordre) {
         int position = ordre != null ? ordre
                 : modules.stream().mapToInt(ModuleParcours::getOrdre).max().orElse(0) + 1;

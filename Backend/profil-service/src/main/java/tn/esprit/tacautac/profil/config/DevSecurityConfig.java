@@ -7,10 +7,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.web.SecurityFilterChain;
 
-/**
- * Profil "dev" : pas de Keycloak. Toutes les URL sont ouvertes,
- * et les services lisent l'utilisateur dans les en-têtes X-Utilisateur-*.
- */
+/** Profil dev : URL ouvertes, utilisateur lu dans les en-têtes X-Utilisateur-*. */
 @Configuration
 @Profile("dev")
 public class DevSecurityConfig {

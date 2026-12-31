@@ -1,4 +1,3 @@
-"""MongoDB : une analyse = un document de la collection "analyses"."""
 from datetime import datetime, timezone
 
 from bson import ObjectId
@@ -11,7 +10,7 @@ analyses = client.get_default_database("tacautac_analyse")["analyses"]
 
 
 async def creer_index():
-    # un seul document par enregistrement, meme si le message Kafka arrive deux fois
+    # idempotence Kafka
     await analyses.create_index("enregistrementId", unique=True)
     await analyses.create_index("apprenantId")
 

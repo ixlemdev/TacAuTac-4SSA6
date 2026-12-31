@@ -26,7 +26,7 @@ public class Groupe {
     @Column(nullable = false, length = 2)
     private NiveauCecrl niveau;
 
-    /** id d'un Profil de rôle FORMATEUR. */
+    /** id d'un profil FORMATEUR */
     @Column(nullable = false, length = 64)
     private String formateurId;
 

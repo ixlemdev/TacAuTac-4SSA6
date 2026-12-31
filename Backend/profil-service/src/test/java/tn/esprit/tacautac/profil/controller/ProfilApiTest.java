@@ -20,7 +20,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Scénario complet sur les 12 endpoints, avec des JWT Keycloak simulés. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
@@ -28,7 +27,7 @@ class ProfilApiTest {
 
     @Autowired MockMvc mvc;
 
-    /** Simule un JWT Keycloak (sub, nom, prénom, e-mail, realm_access.roles). */
+    /** JWT Keycloak simulé. */
     private MockHttpServletRequestBuilder en(MockHttpServletRequestBuilder req, String id, String roles) {
         List<String> listeRoles = Arrays.asList(roles.split(","));
         return req.with(jwt()
@@ -95,7 +94,7 @@ class ProfilApiTest {
         creerProfil("f2", "FORMATEUR");
         creerProfil("a1", "APPRENANT");
 
-        // sans jeton : 401 ; un apprenant lit ses propres groupes ("Mes groupes"), pas ceux d'un autre : 403
+        // sans jeton : 401 ; groupes d'un autre : 403
         mvc.perform(get("/api/groupes?membreId=a1")).andExpect(status().isUnauthorized());
         mvc.perform(en(get("/api/groupes?membreId=a1"), "a1", "APPRENANT")).andExpect(status().isOk());
         mvc.perform(en(get("/api/groupes?membreId=a1"), "a2", "APPRENANT")).andExpect(status().isForbidden());
@@ -117,7 +116,6 @@ class ProfilApiTest {
         mvc.perform(en(get("/api/etablissements/1/groupes"), "f1", "FORMATEUR"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
 
-        // listes pour choisir un formateur, un apprenant ou un établissement
         mvc.perform(en(get("/api/etablissements"), "adm", "ADMIN"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].nom").value("ESPRIT"));
         mvc.perform(en(get("/api/profils?role=FORMATEUR"), "adm", "ADMIN"))

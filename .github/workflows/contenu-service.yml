@@ -1,4 +1,4 @@
-# CI de MS2 : tests, puis démarrage avec Docker (Eureka, Gateway, Keycloak, Kafka, supervision) et vérification.
+# CI MS2
 name: CI contenu-service
 
 on:
@@ -19,7 +19,6 @@ on:
       - ".github/workflows/contenu-service.yml"
   workflow_dispatch:
 
-# un nouveau push remplace l'exécution précédente
 concurrency:
   group: ci-contenu-${{ github.ref }}
   cancel-in-progress: true

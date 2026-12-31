@@ -17,7 +17,7 @@ export const appConfig: ApplicationConfig = {
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes, withComponentInputBinding()),
     provideHttpClient(withInterceptors([enTetesInterceptor])),
-    // se connecter chez Keycloak avant d'afficher quoi que ce soit
+    // connexion avant l'affichage
     provideAppInitializer(() => inject(SessionService).demarrer()),
   ],
 };

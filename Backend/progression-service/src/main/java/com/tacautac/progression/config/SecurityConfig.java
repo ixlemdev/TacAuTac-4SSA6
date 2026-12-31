@@ -21,12 +21,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Configuration de sécurité OAuth2 / Keycloak pour MS5.
- * - Swagger, Actuator health/info et console H2 accessibles publiquement.
- * - Contrôle d'accès par rôle (APPRENANT, FORMATEUR, ADMIN, SERVICE) via @PreAuthorize.
- * - Fournit OAuth2AuthorizedClientManager (client_credentials) pour appeler MS1.
- */
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
@@ -62,7 +56,7 @@ public class SecurityConfig {
         converter.setJwtGrantedAuthoritiesConverter(jwt -> {
             List<GrantedAuthority> authorities = new ArrayList<>();
 
-            // Rôles Keycloak standards : realm_access.roles
+            // realm_access.roles
             Map<String, Object> realmAccess = jwt.getClaimAsMap("realm_access");
             if (realmAccess != null && realmAccess.get("roles") instanceof Collection<?> roles) {
                 for (Object role : roles) {
@@ -70,7 +64,7 @@ public class SecurityConfig {
                 }
             }
 
-            // Rôles éventuels dans le claim direct "roles"
+            // claim roles
             List<String> directRoles = jwt.getClaimAsStringList("roles");
             if (directRoles != null) {
                 for (String role : directRoles) {

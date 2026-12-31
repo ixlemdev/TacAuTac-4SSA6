@@ -9,7 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface SeanceRepository extends JpaRepository<SeanceEntrainement, Long> {
 
-    /** Les trois filtres sont facultatifs : un filtre null est ignoré. */
+    /** Filtre null = ignoré. */
     @Query("""
             select s from SeanceEntrainement s
             where (:apprenantId is null or s.apprenantId = :apprenantId)

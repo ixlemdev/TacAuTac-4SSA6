@@ -5,10 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/**
- * Tâche planifiée quotidienne (US8) : détecte les apprenants inactifs
- * depuis 14 jours ou plus et génère les alertes INACTIVITE (publiées sur alerte.creee).
- */
+/** Tous les jours : alerte INACTIVITE après 14 jours sans pratique. */
 @Component
 @RequiredArgsConstructor
 @Slf4j

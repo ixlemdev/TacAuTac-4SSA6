@@ -1,7 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
-// Transforme une erreur HTTP en phrase lisible.
-// profil-service et la Gateway écrivent "message", les autres services "detail" (ProblemDetail).
+// MS1 et la Gateway renvoient message, les autres detail (ProblemDetail)
 export function messageErreur(e: unknown): string {
   if (e instanceof HttpErrorResponse) {
     if (e.status === 0) {

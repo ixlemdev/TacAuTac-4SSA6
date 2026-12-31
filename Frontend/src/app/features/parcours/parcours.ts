@@ -7,7 +7,6 @@ import { CRITERES, NOM_CRITERE, Parcours, Sujet } from '../../core/modeles';
 import { UtilisateurDevService } from '../../core/utilisateur-dev.service';
 import { Messages, PageBase } from '../../shared/page';
 
-// Parcours : des modules, et dans chaque module des exercices (MS2). Le formateur construit, l'apprenant suit.
 @Component({
   selector: 'app-parcours',
   imports: [FormsModule, RouterLink, Messages],

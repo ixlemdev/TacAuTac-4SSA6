@@ -9,13 +9,12 @@ import {
 
 type Filtres = Record<string, string | number | boolean | null | undefined>;
 
-// Tous les appels à MS2, MS3, MS4, MS5, MS6 et MS-IA, par la Gateway.
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly http = inject(HttpClient);
   private readonly api = environment.apiUrl + '/api';
 
-  // un filtre vide n'est pas envoyé
+  // filtres vides ignorés
   private get<T>(chemin: string, filtres: Filtres = {}): Observable<T> {
     const params = Object.fromEntries(
       Object.entries(filtres).filter(([, v]) => v !== null && v !== undefined && v !== ''),
@@ -23,7 +22,7 @@ export class ApiService {
     return this.http.get<T>(this.api + chemin, { params });
   }
 
-  // ---- MS2 : sujets et parcours ----
+  // MS2
   sujets = (f: Filtres) => this.get<Page<Sujet>>('/sujets', { size: 100, ...f }).pipe(map((p) => p.content));
   sujet = (id: number) => this.get<Sujet>(`/sujets/${id}`);
   enregistrerSujet = (s: Partial<Sujet>) =>
@@ -41,17 +40,17 @@ export class ApiService {
   exercicesRecommandes = (critere: string, niveau: string) =>
     this.get<Exercice[]>('/exercices/recommandes', { critere: critere.toUpperCase(), niveau });
 
-  // ---- MS3 : séances et enregistrements ----
+  // MS3
   seances = (f: Filtres = {}) => this.get<Page<Seance>>('/seances', f).pipe(map((p) => p.content));
   supprimerSeance = (id: number) => this.http.delete<void>(`${this.api}/seances/${id}`);
   terminerSeance = (id: number) => this.http.patch<Seance>(`${this.api}/seances/${id}`, { statut: 'TERMINEE' });
   enregistrements = (seanceId: number) => this.get<Enregistrement[]>(`/seances/${seanceId}/enregistrements`);
   supprimerEnregistrement = (id: number) => this.http.delete<void>(`${this.api}/enregistrements/${id}`);
-  // une balise <audio src> ne peut pas envoyer de jeton : on télécharge le son, puis on le lit
+  // <audio src> n'envoie pas de jeton
   audio = (id: number) =>
     this.http.get(`${this.api}/enregistrements/${id}/audio`, { responseType: 'blob' }).pipe(map((b) => URL.createObjectURL(b)));
 
-  // reprend la séance déjà ouverte sur ce sujet, sinon en ouvre une (une seule séance en cours par sujet)
+  // une seule séance en cours par sujet
   ouvrirSeance(sujetId: number, examenId: number | null = null): Observable<Seance> {
     const creer = this.http.post<Seance>(`${this.api}/seances`, { sujetId, examenId });
     return this.seances({ sujetId, statut: 'EN_COURS' }).pipe(
@@ -70,14 +69,14 @@ export class ApiService {
     return this.http.post<Enregistrement>(`${this.api}/seances/${seanceId}/enregistrements`, formulaire);
   }
 
-  // ---- MS-IA : analyses ----
+  // MS-IA
   analyses = (f: Filtres) => this.get<Analyse[]>('/analyses', f);
   analyse = (id: string) => this.get<Analyse>(`/analyses/${id}`);
   relancer = (id: string) => this.http.post<Analyse>(`${this.api}/analyses/${id}/relances`, {});
   valider = (id: string, notes: Partial<Scores> & { commentaire: string }) =>
     this.http.patch<Analyse>(`${this.api}/analyses/${id}/validation`, notes);
 
-  // redemande toutes les 2 secondes, jusqu'au résultat (l'analyse est faite en arrière-plan, par Kafka)
+  // polling toutes les 2 s
   attendreAnalyse(enregistrementId: number): Observable<Analyse> {
     return timer(0, 2000).pipe(
       switchMap(() => this.analyses({ enregistrementId }).pipe(catchError(() => of([] as Analyse[])))),
@@ -86,7 +85,7 @@ export class ApiService {
     );
   }
 
-  // ---- MS4 : épreuves et attestations ----
+  // MS4
   examens = (f: Filtres = {}) => this.get<{ examens: Examen[]; total: number }>('/examens', { size: 50, ...f }).pipe(map((r) => r.examens));
   examen = (id: number) => this.get<DetailExamen>(`/examens/${id}`);
   creerExamen = (d: { certification: string; langue: string; niveauVise: string }) =>
@@ -113,8 +112,7 @@ export class ApiService {
     );
   }
 
-  // ---- MS5 : progression ----
-  // 404 = aucune analyse pour l'instant
+  // MS5 (404 = aucune analyse)
   suivi = (id: string, langue?: string) =>
     this.get<Suivi>(`/progression/apprenants/${id}`, { langue }).pipe(
       catchError((e: HttpErrorResponse) => (e.status === 404 ? of(null) : throwError(() => e))),
@@ -124,7 +122,7 @@ export class ApiService {
   alertesGroupe = (groupeId: number) => this.get<Alerte[]>(`/progression/groupes/${groupeId}/alertes`);
   traiterAlerte = (id: number) => this.http.patch(`${this.api}/progression/alertes/${id}`, { traitee: true });
 
-  // ---- MS6 : notifications ----
+  // MS6
   notifications = () => this.get<Notification[]>('/notifications');
   compteur = () => this.get<{ nonLues: number }>('/notifications/compteur').pipe(map((c) => c.nonLues));
   marquerLue = (id: number) => this.http.patch(`${this.api}/notifications/${id}`, { lue: true });

@@ -12,10 +12,7 @@ import org.springframework.security.oauth2.client.OAuth2AuthorizedClientProvider
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 
-/**
- * MS6 appelle MS1 en son propre nom (rôle SERVICE), pas au nom d'un utilisateur :
- * l'appel part d'un message Kafka ou d'une tâche planifiée, sans jeton d'utilisateur.
- */
+/** Jeton de service : les appels partent de Kafka ou d'une tâche planifiée, sans utilisateur. */
 @Configuration
 public class FeignConfig {
 
@@ -27,7 +24,6 @@ public class FeignConfig {
         return requete -> requete.header("X-Utilisateur-Id", SERVICE).header("X-Utilisateur-Roles", "SERVICE");
     }
 
-    // demande un jeton à Keycloak (client credentials), puis le réutilise jusqu'à son expiration
     @Bean
     @Profile("!dev")
     public RequestInterceptor jetonDeService(OAuth2AuthorizedClientManager gestionnaire) {

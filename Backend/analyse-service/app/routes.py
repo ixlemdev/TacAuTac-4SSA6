@@ -1,4 +1,3 @@
-"""L'API REST : lire, valider et relancer les analyses."""
 from fastapi import APIRouter, Depends, HTTPException
 from pymongo import ReturnDocument
 
@@ -54,7 +53,7 @@ async def valider(analyse_id: str, demande: DemandeValidation, moi: Utilisateur 
     await moi.verifier_formateur(document["apprenantId"])
     if document["statut"] != "TERMINEE":
         raise HTTPException(409, "Seule une analyse terminée peut être validée")
-    # les scores de l'IA restent dans "scores" : on voit ce que le formateur a change
+    # les scores de l'IA sont conserves
     ajustes = {critere: document["scores"][critere] if getattr(demande, critere) is None else getattr(demande, critere)
                for critere in CRITERES}
     # le formateur leve le "hors sujet" en remontant la coherence
@@ -78,7 +77,7 @@ async def valider(analyse_id: str, demande: DemandeValidation, moi: Utilisateur 
 async def relancer(analyse_id: str, moi: Utilisateur = Depends(utilisateur)) -> Analyse:
     document = await obtenir(analyse_id)
     await moi.verifier_lecture(document["apprenantId"])
-    # le filtre sur ECHEC evite deux relances en meme temps
+    # filtre sur ECHEC : pas de double relance
     document = await analyses.find_one_and_update(
         {"_id": document["_id"], "statut": "ECHEC"},
         {"$set": {"statut": "EN_COURS", "raisonEchec": None, "nbTentatives": 0}},

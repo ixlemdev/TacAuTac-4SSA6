@@ -14,13 +14,11 @@ import {
   RoleMetier,
 } from './models';
 
-// Un seul service pour tous les endpoints de MS1 (profil-service).
 @Injectable({ providedIn: 'root' })
 export class ProfilApiService {
   private readonly http = inject(HttpClient);
   private readonly api = environment.apiUrl + '/api';
 
-  // ---- Profils ----
   listerProfils(role: RoleMetier): Observable<ProfilResponse[]> {
     return this.http.get<ProfilResponse[]>(`${this.api}/profils`, { params: { role } });
   }
@@ -46,7 +44,6 @@ export class ProfilApiService {
     return this.http.patch<ProfilResponse>(`${this.api}/profils/${encodeURIComponent(id)}/consentement`, corps);
   }
 
-  // ---- Établissements ----
   listerEtablissements(): Observable<EtablissementResponse[]> {
     return this.http.get<EtablissementResponse[]>(`${this.api}/etablissements`);
   }
@@ -59,7 +56,6 @@ export class ProfilApiService {
     return this.http.get<GroupeResponse[]>(`${this.api}/etablissements/${id}/groupes`);
   }
 
-  // ---- Groupes ----
   creerGroupe(requete: GroupeRequest): Observable<GroupeResponse> {
     return this.http.post<GroupeResponse>(`${this.api}/groupes`, requete);
   }

@@ -15,7 +15,7 @@ import jakarta.persistence.Table;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Un sujet n'est jamais supprimé : MS3 et MS4 gardent son identifiant. Il est archivé (actif = false). */
+/** Jamais supprimé, seulement archivé : MS3 et MS4 gardent son id. */
 @Entity
 @Table(name = "sujet", indexes = @Index(name = "idx_sujet_recherche", columnList = "actif, langue, niveau"))
 public class Sujet {
@@ -39,7 +39,7 @@ public class Sujet {
     @Column(nullable = false)
     private NiveauCecrl niveau;
 
-    /** null : sujet générique, sans certification. */
+    /** null : sans certification */
     @Column(length = 60)
     private String certification;
 
@@ -57,7 +57,7 @@ public class Sujet {
     @Column(nullable = false)
     private boolean actif = true;
 
-    /** Auteur : sub du jeton Keycloak (référence MS1). */
+    /** sub Keycloak */
     @Column(length = 64)
     private String formateurId;
 

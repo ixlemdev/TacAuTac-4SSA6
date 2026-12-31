@@ -15,7 +15,7 @@ import jakarta.persistence.Table;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Nommée ModuleParcours pour éviter le conflit avec java.lang.Module. */
+/** Évite le conflit avec java.lang.Module. */
 @Entity
 @Table(name = "module_parcours")
 public class ModuleParcours {
@@ -47,7 +47,7 @@ public class ModuleParcours {
         this.ordre = ordre;
     }
 
-    /** Sans ordre, le module garde sa position. */
+    /** Sans ordre : position inchangée. */
     public void modifier(String titre, Integer ordre) {
         this.titre = titre;
         if (ordre != null) {
@@ -55,7 +55,7 @@ public class ModuleParcours {
         }
     }
 
-    /** Sans ordre, l'exercice est placé à la fin. */
+    /** Sans ordre : à la fin. */
     public Exercice ajouterExercice(Sujet sujet, String titre, Critere critereCible, Integer ordre) {
         int position = ordre != null ? ordre
                 : exercices.stream().mapToInt(Exercice::getOrdre).max().orElse(0) + 1;

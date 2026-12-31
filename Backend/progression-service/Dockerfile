@@ -1,11 +1,4 @@
-# ==============================================================================
-# Dockerfile — progression-service (MS5)
-# Base : Eclipse Temurin Java 17 JRE
-# Base embarquée : H2 (mode fichier) dans /app/data (volume Docker)
-# Port exposé : 8085
-# ==============================================================================
-
-# Étape 1 : Construction Maven
+# build
 FROM maven:3.9.6-eclipse-temurin-17 AS builder
 WORKDIR /app
 COPY pom.xml .
@@ -13,7 +6,7 @@ RUN mvn dependency:go-offline -B
 COPY src ./src
 RUN mvn clean package -DskipTests
 
-# Étape 2 : Image d'exécution légère
+# runtime
 FROM eclipse-temurin:17-jre
 WORKDIR /app
 RUN mkdir -p /app/data

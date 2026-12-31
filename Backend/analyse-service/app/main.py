@@ -1,4 +1,3 @@
-"""MS-IA analyse-service : application FastAPI."""
 import asyncio
 from contextlib import asynccontextmanager
 from http import HTTPStatus
@@ -20,7 +19,7 @@ etat = {"modeles": False}
 
 
 async def preparer():
-    """En arriere-plan : l'API repond tout de suite, mais /health dit DOWN tant que tout n'est pas pret."""
+    """Chargement en arriere-plan, /health reste DOWN en attendant."""
     await asyncio.to_thread(charger_modeles)
     while not await base_joignable():
         print("MongoDB est injoignable, nouvel essai dans 3 secondes")
@@ -28,7 +27,7 @@ async def preparer():
     await creer_index()
     etat["modeles"] = True
     print("Modeles charges, MS-IA est pret")
-    # inscription dans Eureka seulement maintenant : la Gateway n'envoie rien a un service pas pret
+    # inscription dans Eureka une fois pret
     if EUREKA_ENABLED:
         await eureka_client.init_async(
             eureka_server=EUREKA_URL,
@@ -66,7 +65,7 @@ app.include_router(routes)
 
 
 def probleme(code: int, detail: str, entetes: dict | None = None) -> JSONResponse:
-    """Meme format d'erreur que les services Spring (ProblemDetail)."""
+    """ProblemDetail, comme les services Spring."""
     return JSONResponse({"type": "about:blank", "title": HTTPStatus(code).phrase, "status": code, "detail": detail},
                         status_code=code, headers=entetes, media_type="application/problem+json")
 
@@ -93,6 +92,5 @@ async def sante():
 
 @app.get("/info", tags=["Supervision"])
 def informations():
-    # meme format que /actuator/info des services Spring (info.app.*)
     return {"app": {"name": NOM_SERVICE, "version": VERSION,
                     "description": "MS-IA : evaluation automatique de la prise de parole", "team": "Tac au Tac"}}

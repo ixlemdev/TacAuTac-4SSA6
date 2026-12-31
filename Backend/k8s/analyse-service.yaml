@@ -1,11 +1,10 @@
-# MS-IA (Python) : ecoute l'audio et le note
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: analyse-service
 spec:
   replicas: 1
-  # arreter l'ancien avant de lancer le nouveau : deux MS-IA prendraient trop de memoire, et les audios attendent dans Kafka
+  # un seul pod a la fois (memoire)
   strategy: { type: Recreate }
   selector:
     matchLabels: { app: analyse-service }
@@ -30,9 +29,7 @@ spec:
             - { name: KEYCLOAK_CLIENT_SECRET, valueFrom: { secretKeyRef: { name: mots-de-passe, key: analyse-client } } }
             - { name: MONGODB_URI, value: "mongodb://mongodb:27017/tacautac_analyse" }
             - { name: LANGUAGETOOL_URL, value: "http://languagetool:8010" }
-          # avant l'arret : 5 s pour que plus personne ne lui envoie de demande
           lifecycle: { preStop: { sleep: { seconds: 5 } } }
-          # pret = il peut recevoir des demandes ; vivant = sinon Kubernetes le relance
           startupProbe: { httpGet: { path: /health, port: 8087 }, periodSeconds: 5, timeoutSeconds: 5, failureThreshold: 60 }
           readinessProbe: { httpGet: { path: /health, port: 8087 }, periodSeconds: 10, timeoutSeconds: 5 }
           livenessProbe: { tcpSocket: { port: 8087 }, periodSeconds: 10, failureThreshold: 3 }

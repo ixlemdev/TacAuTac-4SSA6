@@ -5,8 +5,6 @@ import { EtablissementResponse, GroupeResponse, NOM_LANGUE } from '../../core/mo
 import { ProfilApiService } from '../../core/profil-api.service';
 import { UtilisateurDevService } from '../../core/utilisateur-dev.service';
 
-// Page "Établissements" : POST /api/etablissements (ADMIN), GET /api/etablissements/{id}/groupes (FORMATEUR, ADMIN).
-// La liste vient de GET /api/etablissements.
 @Component({
   selector: 'app-etablissements',
   imports: [ReactiveFormsModule],

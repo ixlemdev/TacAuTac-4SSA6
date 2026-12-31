@@ -10,10 +10,7 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
-/**
- * Prévient les autres services, seulement quand le sujet est vraiment sauvegardé en base.
- * Async : si Kafka est arrêté, le formateur n'attend pas ; le message est alors perdu et l'erreur journalisée.
- */
+/** Envoi asynchrone après le commit. Si Kafka est arrêté, le message est perdu et l'erreur journalisée. */
 @Component
 public class SujetProducer {
 

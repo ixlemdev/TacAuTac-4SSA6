@@ -1,4 +1,3 @@
-"""Qui appelle, et a-t-il le droit de lire cette analyse ? Le jeton Keycloak est verifie ici aussi."""
 import asyncio
 
 import httpx
@@ -10,7 +9,7 @@ from app import clients
 from app.config import KEYCLOAK_ISSUER, KEYCLOAK_JWK_SET_URI
 
 porteur = HTTPBearer(auto_error=False, description="Jeton Keycloak du realm tacautac")
-# les cles publiques de Keycloak sont gardees en memoire
+# cles publiques en cache
 cles = jwt.PyJWKClient(KEYCLOAK_JWK_SET_URI, cache_keys=True)
 
 
@@ -21,7 +20,7 @@ class Utilisateur:
         self.jeton = jeton
 
     async def verifier_lecture(self, apprenant_id: str):
-        """L'apprenant lui-meme, ou un formateur qui l'a dans un de ses groupes."""
+        """L'apprenant, ou un formateur de son groupe."""
         if self.id != apprenant_id:
             await self.verifier_formateur(apprenant_id)
 

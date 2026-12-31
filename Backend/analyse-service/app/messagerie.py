@@ -1,4 +1,3 @@
-"""Kafka : MS-IA lit audio.recu et enregistrement.supprime, et publie le resultat des analyses."""
 import asyncio
 import json
 
@@ -19,14 +18,14 @@ _verrou = asyncio.Lock()
 
 
 async def ecouter(topic: str, traiter):
-    """Lit un topic sans fin. Si Kafka est arrete, reessaie toutes les 5 secondes."""
+    """Reconnexion toutes les 5 secondes."""
     while True:
         lecteur = AIOKafkaConsumer(
             topic,
             bootstrap_servers=KAFKA_BOOTSTRAP,
             group_id="analyse-service",
             auto_offset_reset="earliest",
-            # le message est marque "lu" apres le travail : rien n'est perdu si MS-IA s'arrete au milieu
+            # commit apres le traitement
             enable_auto_commit=False,
         )
         try:
@@ -51,7 +50,7 @@ async def ecouter(topic: str, traiter):
 
 async def demarrer_ecrivain():
     global ecrivain
-    # deux topics sont ecoutes en meme temps : le verrou evite de creer deux ecrivains
+    # un seul producer pour les deux consumers
     async with _verrou:
         if ecrivain is None:
             nouveau = AIOKafkaProducer(bootstrap_servers=KAFKA_BOOTSTRAP)
@@ -69,7 +68,7 @@ async def arreter_ecrivain():
 
 
 async def publier(topic: str, contenu: dict):
-    # meme cle = meme apprenant = meme partition : ses messages restent dans l'ordre
+    # cle = apprenant : ordre conserve
     cle = str(contenu["apprenantId"]).encode()
     await ecrivain.send_and_wait(topic, key=cle, value=json.dumps(contenu).encode())
     print("Message envoye dans", topic, ":", contenu)
@@ -79,7 +78,7 @@ async def audio_recu(demande: dict):
     print("Audio recu :", demande)
     document = await ouvrir(demande)
     if document["statut"] == "TERMINEE":
-        # message recu deux fois : on renvoie le resultat, sans refaire l'analyse
+        # doublon : renvoyer le resultat existant
         await publier("analyse.terminee", message_terminee(document))
         return
     if document["statut"] == "ECHEC":
@@ -107,13 +106,12 @@ async def audio_recu(demande: dict):
         if tentative < NB_TENTATIVES_MAX:
             await asyncio.sleep(3 * tentative)
     else:
-        # les 3 tentatives ont echoue : le message est garde a part, pour etre etudie
+        # 3 echecs : DLT
         await publier("audio.recu.DLT", demande)
     await echouer(document["_id"], raison)
 
 
 async def ouvrir(demande: dict) -> dict:
-    """Cree le document EN_COURS, ou retrouve celui qui existe deja."""
     document = {
         "enregistrementId": demande["enregistrementId"],
         "apprenantId": demande["apprenantId"],
@@ -138,7 +136,7 @@ async def terminer(identifiant, resultat: dict):
         {"_id": identifiant},
         {"$set": {**resultat, "statut": "TERMINEE", "raisonEchec": None, "dateAnalyse": maintenant()}},
         return_document=ReturnDocument.AFTER)
-    # None : l'apprenant a supprime son audio pendant l'analyse, il n'y a plus personne a prevenir
+    # None : audio supprime pendant l'analyse
     if document:
         await publier("analyse.terminee", message_terminee(document))
 
@@ -153,13 +151,13 @@ async def echouer(identifiant, raison: str):
 
 
 async def relancer(document: dict):
-    """Remet l'audio dans la file : l'analyse suit exactement le meme chemin que la premiere fois."""
+    """Remet l'audio dans la file."""
     champs = ["enregistrementId", "apprenantId", "sujetId", "langue", "niveau", "contexte", "examenId", "partie"]
     await publier("audio.recu", {champ: document.get(champ) for champ in champs})
 
 
 async def enregistrement_supprime(message: dict):
-    """La transcription est aussi une donnee personnelle : elle part avec l'audio."""
+    """Supprime aussi la transcription (donnee personnelle)."""
     resultat = await analyses.delete_one({"enregistrementId": message["enregistrementId"]})
     print("Enregistrement supprime :", message, "- analyses effacees :", resultat.deleted_count)
 

@@ -5,7 +5,6 @@ import com.tacautac.notification.entity.TypeNotification;
 import jakarta.validation.constraints.NotNull;
 import java.util.Set;
 
-/** Sert de réponse au GET et de corps au PUT. */
 public record PreferenceDto(@NotNull Boolean emailActif, @NotNull Boolean tempsReelActif,
                             @NotNull Set<@NotNull TypeNotification> typesDesactives) {
 

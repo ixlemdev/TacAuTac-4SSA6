@@ -83,7 +83,7 @@ public class GroupeServiceImpl implements IGroupeService {
         UtilisateurCourant u = utilisateurs.courant();
         boolean parFormateur = formateurId != null && !formateurId.isBlank();
         boolean parMembre = membreId != null && !membreId.isBlank();
-        // Un apprenant peut voir ses propres groupes ("Mes groupes") : membreId = son id
+        // un apprenant ne voit que ses propres groupes
         boolean apprenantSesGroupes = parMembre && u.id().equals(membreId);
         exiger(u.estAdmin() || u.estFormateur() || u.estService() || apprenantSesGroupes);
         List<Groupe> groupes;

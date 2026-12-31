@@ -14,10 +14,7 @@ import org.springframework.security.oauth2.client.OAuth2AuthorizedClientManager;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
 
-/**
- * Intercepteur OpenFeign : injecte un token de service (client_credentials Keycloak)
- * pour les appels MS5 -> MS1 (profil-service), avec repli sur le JWT courant si disponible.
- */
+/** Jeton de service, ou JWT courant à défaut. */
 @Component
 @RequiredArgsConstructor
 @Slf4j

@@ -8,10 +8,7 @@ import java.util.List;
 import org.springframework.cloud.openfeign.FallbackFactory;
 import org.springframework.stereotype.Component;
 
-/**
- * Plan B si profil-service ne répond pas : signaler la panne, sans inventer de réponse.
- * L'appelant réessaie alors plus tard (e-mail en attente, ou nouveaux essais Kafka puis DLT).
- */
+/** Signale la panne, l'appelant réessaiera (e-mail en attente, ou retries Kafka puis DLT). */
 @Component
 public class ProfilClientFallback implements FallbackFactory<ProfilClient> {
 

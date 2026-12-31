@@ -4,7 +4,7 @@ import feign.Response;
 import feign.codec.ErrorDecoder;
 import org.springframework.stereotype.Component;
 
-/** Un 404 devient RessourceIntrouvableException, que le circuit breaker ne compte pas comme une panne. */
+/** 404 : ignoré par le circuit breaker. */
 @Component
 public class DecodeurErreursFeign implements ErrorDecoder {
 

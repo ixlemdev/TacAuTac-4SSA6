@@ -1,4 +1,3 @@
-"""Les formes des reponses et des demandes (elles remplissent aussi la page Swagger)."""
 from datetime import datetime
 from enum import StrEnum
 
@@ -12,7 +11,7 @@ class Statut(StrEnum):
 
 
 class Scores(BaseModel):
-    """De 0 a 100. null = critere non evalue (un service etait arrete)."""
+    """null = critere non evalue."""
     prononciation: float | None = None
     fluidite: float | None = None
     intonation: float | None = None
@@ -97,7 +96,7 @@ class DemandeValidation(BaseModel):
 
 
 class Probleme(BaseModel):
-    """Format d'erreur commun aux services (RFC 7807)."""
+    """ProblemDetail (RFC 7807)."""
     type: str = "about:blank"
     title: str
     status: int

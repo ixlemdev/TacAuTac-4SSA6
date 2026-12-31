@@ -1,9 +1,4 @@
-# MS2 et tout ce qu'il lui faut : Eureka, Gateway, Keycloak, Kafka, Prometheus et Grafana.
-# Depuis Backend/contenu-service :   docker compose up -d --build      (environ 3 Go de mémoire)
-# Seulement MS2, sans jeton ni Eureka :   docker compose -f compose.dev.yaml up -d --build
-# Gateway : http://localhost:8080 (GATEWAY_PORT pour changer)   Swagger : http://localhost:8080/swagger-ui.html
-# Eureka : http://localhost:8761   Keycloak : http://localhost:8180   Grafana : http://localhost:3000
-# Arrêter : docker compose down     (ajouter -v pour effacer aussi la base)
+# MS2 et ses dépendances
 name: tacautac-ms2
 
 services:
@@ -20,7 +15,6 @@ services:
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-    # prêt quand le port répond : les services qui en dépendent attendent ce signal
     healthcheck:
       test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/9092"]
       interval: 5s
@@ -37,7 +31,7 @@ services:
       JAVA_OPTS_KC_HEAP: -Xms128m -Xmx384m
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
-      # les jetons portent toujours cet émetteur, même demandés par un conteneur
+      # émetteur fixe des jetons
       KC_HOSTNAME: http://localhost:8180
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
     volumes:
@@ -74,11 +68,10 @@ services:
       eureka-server: { condition: service_healthy }
     environment:
       EUREKA_URL: http://eureka-server:8761/eureka
-      # la Gateway verifie les jetons : elle demande a Keycloak ses cles publiques
       KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/tacautac/protocol/openid-connect/certs
       JAVA_TOOL_OPTIONS: -Xmx192m
 
-  # aucun port publié : on y accède seulement par la Gateway
+  # accessible par la Gateway uniquement
   contenu-service:
     build: .
     mem_limit: 512m
@@ -90,7 +83,7 @@ services:
     environment:
       EUREKA_URL: http://eureka-server:8761/eureka
       KAFKA_BOOTSTRAP: kafka:9092
-      # l'émetteur reste localhost:8180, mais les clés sont lues dans le réseau Docker
+      # émetteur public, clés lues dans le réseau Docker
       KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/tacautac/protocol/openid-connect/certs
       H2_DIR: /data
       JAVA_TOOL_OPTIONS: -Xmx256m
@@ -110,7 +103,6 @@ services:
     volumes:
       - ./supervision/prometheus.yml:/etc/prometheus/prometheus.yml:ro
 
-  # tableau de bord lisible sans compte
   grafana:
     image: grafana/grafana:12.1.1
     mem_limit: 300m

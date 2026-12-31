@@ -166,7 +166,6 @@ class ProgressionServiceH2Test {
         assertThat(evt.getFluidite()).isEqualTo(74.0);
         assertThat(evt.getCoherence()).isEqualTo(76.0);
 
-        // vérifie aussi l'absence d'erreur sur ObjectMapper injecté
         assertThat(stringJsonMessageConverter).isNotNull();
         new ObjectMapper();
     }

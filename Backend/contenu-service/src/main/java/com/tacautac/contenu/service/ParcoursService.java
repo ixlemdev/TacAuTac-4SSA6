@@ -25,7 +25,6 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Parcours, modules et exercices : un seul ensemble, dont l'auteur est celui du parcours. */
 @Service
 public class ParcoursService {
 
@@ -66,7 +65,7 @@ public class ParcoursService {
         return ParcoursDto.depuis(parcours);
     }
 
-    /** Supprime aussi ses modules et leurs exercices. Les sujets restent. */
+    /** Supprime aussi les modules et les exercices. */
     @Transactional
     public void supprimer(Long id, Utilisateur utilisateur) {
         Parcours parcours = trouver(id);
@@ -103,7 +102,7 @@ public class ParcoursService {
     public ExerciceDto modifierExercice(Long id, ExerciceRequest demande, Utilisateur utilisateur) {
         Exercice exercice = trouverExercice(id);
         utilisateur.verifierAuteurOuAdmin(exercice.getModule().getParcours().getFormateurId());
-        // un exercice peut garder son sujet, même archivé depuis
+        // sujet archivé accepté s'il était déjà là
         Sujet sujet = exercice.getSujet().getId().equals(demande.sujetId())
                 ? exercice.getSujet() : trouverSujetActif(demande.sujetId());
         exercice.modifier(sujet, demande.titre().trim(), demande.critereCible(), demande.ordre());

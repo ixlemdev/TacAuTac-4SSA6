@@ -1,33 +1,25 @@
-# Toute l'application Tac au Tac : le front, la Gateway, Eureka, Keycloak, Kafka, les bases, les 6 microservices et MS-IA.
-# Depuis Backend :   docker compose up -d --build      (premiere fois : long, les modeles d'IA sont telecharges)
-# Application : http://localhost:4200                  comptes : apprenant1, apprenant2, formateur1, admin1 (mot de passe = nom)
-# Gateway et Swagger : http://localhost:8080/swagger-ui.html
-# Eureka : http://localhost:8761    Keycloak : http://localhost:8180 (admin / admin)    E-mails : http://localhost:8025
-# Arreter : docker compose down     (ajouter -v pour effacer aussi les donnees)
-# Avec Prometheus et Grafana : docker compose --profile supervision up -d
-# Voir le contenu des bases : docker compose --profile bases up -d
+# Application complete. Profils facultatifs : supervision (Prometheus, Grafana), bases (Adminer, Mongo Express, H2)
 name: tacautac
 
-# reglages communs aux services Spring ; dans Docker, "localhost" est remplace par le nom du conteneur
+# variables communes aux services Spring
 x-environnement: &environnement
   EUREKA_URL: http://eureka-server:8761/eureka
   KAFKA_BOOTSTRAP: kafka:9092
   KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/tacautac/protocol/openid-connect/certs
   KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/tacautac/protocol/openid-connect/token
-  # sans ces limites, Java prevoit des threads et de la memoire pour tous les processeurs de la machine,
-  # et le conteneur est tue des qu'il depasse mem_limit
+  # limites de la JVM, sinon le conteneur depasse mem_limit
   JAVA_TOOL_OPTIONS: -Xmx192m -XX:+UseSerialGC -XX:ActiveProcessorCount=2 -XX:MaxDirectMemorySize=48m
   MALLOC_ARENA_MAX: 2
-  # un conteneur est a l'heure UTC par defaut : les dates et les rappels auraient une heure de retard
+  # UTC par defaut
   TZ: Africa/Tunis
-  # par defaut, un service arrete ou redemarre met plus d'une minute a etre remarque ; ici, quelques secondes
+  # detection rapide des arrets
   EUREKA_CLIENT_REGISTRYFETCHINTERVALSECONDS: 5
   EUREKA_CLIENT_INSTANCEINFOREPLICATIONINTERVALSECONDS: 5
   EUREKA_INSTANCE_LEASERENEWALINTERVALINSECONDS: 5
   EUREKA_INSTANCE_LEASEEXPIRATIONDURATIONINSECONDS: 15
   SPRING_CLOUD_LOADBALANCER_CACHE_TTL: 5s
 
-# un conteneur est "healthy" quand son port repond : ceux qui dependent de lui attendent ce signal pour demarrer
+# healthy = port ouvert
 x-verification: &verification
   interval: 5s
   timeout: 5s
@@ -35,8 +27,7 @@ x-verification: &verification
 
 services:
 
-  # ---------- Bases de donnees ----------
-  # MS1, MS3 et MS4 : une base et un utilisateur chacun. MS2, MS5 et MS6 ont leur base H2 dans leur conteneur.
+  # bases de donnees (MS2, MS5 et MS6 : H2 dans leur conteneur)
   mysql:
     image: mysql:8.4
     command: --performance-schema=OFF --innodb-buffer-pool-size=64M
@@ -48,10 +39,9 @@ services:
       - donnees-mysql:/var/lib/mysql
     healthcheck:
       <<: *verification
-      # la derniere base creee : si elle repond, les autres sont pretes
+      # derniere base creee par mysql-init
       test: ["CMD-SHELL", "mysql -h 127.0.0.1 -uexamen_user -pexamen_pwd -e 'SELECT 1' tacautac_examen"]
 
-  # MS-IA : une analyse = un document
   mongodb:
     image: mongo:8.0
     command: --wiredTigerCacheSizeGB 0.25
@@ -62,7 +52,7 @@ services:
       <<: *verification
       test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/27017"]
 
-  # ---------- Infrastructure ----------
+  # infrastructure
   kafka:
     image: apache/kafka:3.9.1
     mem_limit: 600m
@@ -78,7 +68,7 @@ services:
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_LOG_DIRS: /var/lib/kafka/data
     volumes:
-      # les messages pas encore lus survivent a un redemarrage
+      # conserve les messages apres un redemarrage
       - donnees-kafka:/var/lib/kafka/data
     healthcheck:
       <<: *verification
@@ -94,25 +84,23 @@ services:
       JAVA_OPTS_KC_HEAP: -Xms128m -Xmx384m
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
-      # le jeton porte toujours l'adresse localhost:8180, meme demande par un conteneur
+      # emetteur fixe des jetons
       KC_HOSTNAME: http://localhost:8180
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
     volumes:
-      # realm exporte : roles, clients et comptes de test
+      # roles, clients et comptes de test
       - ./keycloak:/opt/keycloak/data/import:ro
       - ./keycloak-theme/tacautac:/opt/keycloak/themes/tacautac:ro
     healthcheck:
       <<: *verification
       test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/8080"]
 
-  # faux serveur d'e-mails : les messages se lisent sur http://localhost:8025
   mailpit:
     image: axllent/mailpit:v1.35.1
     mem_limit: 100m
     ports:
       - "127.0.0.1:8025:8025"
 
-  # correcteur de grammaire utilise par MS-IA
   languagetool:
     image: erikvl87/languagetool:latest
     mem_limit: 750m
@@ -136,7 +124,7 @@ services:
       <<: *verification
       test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/8761"]
 
-  # la seule porte d'entree des API : les microservices ne publient aucun port
+  # seul point d'entree des API
   api-gateway:
     build: ./api-gateway
     image: ${DOCKER_USER:-tacautac}/api-gateway:1.0
@@ -152,8 +140,8 @@ services:
       <<: *verification
       test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/8080"]
 
-  # ---------- Microservices ----------
-  # MS1 : profils, groupes, etablissements (Nada)
+  # microservices
+  # MS1 (Nada)
   profil-service:
     build: ./profil-service
     image: ${DOCKER_USER:-tacautac}/profil-service:1.0
@@ -173,7 +161,7 @@ services:
       <<: *verification
       test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/8081"]
 
-  # MS2 : sujets et parcours (Aziz)
+  # MS2 (Aziz)
   contenu-service:
     build: ./contenu-service
     image: ${DOCKER_USER:-tacautac}/contenu-service:1.0
@@ -192,7 +180,7 @@ services:
       <<: *verification
       test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/8082"]
 
-  # MS3 : seances et enregistrements audio (Islem)
+  # MS3 (Islem)
   seance-service:
     build: ./seance-service
     image: ${DOCKER_USER:-tacautac}/seance-service:1.0
@@ -217,7 +205,7 @@ services:
       <<: *verification
       test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/8083"]
 
-  # MS4 : epreuves blanches et attestations (Adem)
+  # MS4 (Adem)
   examen-service:
     build: ./examen-service
     image: ${DOCKER_USER:-tacautac}/examen-service:1.0
@@ -237,7 +225,7 @@ services:
       <<: *verification
       test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/8084"]
 
-  # MS5 : progression et alertes (Ramez)
+  # MS5 (Ramez)
   progression-service:
     build: ./progression-service
     image: ${DOCKER_USER:-tacautac}/progression-service:1.0
@@ -257,7 +245,7 @@ services:
       <<: *verification
       test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/8085"]
 
-  # MS6 : notifications (Oumayma)
+  # MS6 (Oumayma)
   notification-service:
     build: ./notification-service
     image: ${DOCKER_USER:-tacautac}/notification-service:1.0
@@ -278,7 +266,7 @@ services:
       <<: *verification
       test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/8086"]
 
-  # MS-IA (Python) : ecoute l'audio et le note
+  # MS-IA
   analyse-service:
     build: ./analyse-service
     image: ${DOCKER_USER:-tacautac}/analyse-service:1.0
@@ -300,10 +288,10 @@ services:
       LANGUAGETOOL_URL: http://languagetool:8010
     healthcheck:
       <<: *verification
-      # /health repond 503 tant que les modeles d'IA ne sont pas charges
+      # 503 pendant le chargement des modeles
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8087/health')"]
 
-  # ---------- Front ----------
+  # front
   front:
     build: ../Frontend
     image: ${DOCKER_USER:-tacautac}/front:1.0
@@ -313,7 +301,7 @@ services:
     depends_on:
       api-gateway: { condition: service_healthy }
 
-  # ---------- Supervision (facultative : --profile supervision) ----------
+  # supervision
   prometheus:
     image: prom/prometheus:v3.5.0
     profiles: [supervision]
@@ -323,7 +311,6 @@ services:
     volumes:
       - ./supervision/prometheus.yml:/etc/prometheus/prometheus.yml:ro
 
-  # tableau de bord lisible sans compte : http://localhost:3000
   grafana:
     image: grafana/grafana:12.1.1
     profiles: [supervision]
@@ -336,8 +323,7 @@ services:
     volumes:
       - ./contenu-service/supervision/grafana:/etc/grafana/provisioning:ro
 
-  # ---------- Voir le contenu des bases (facultatif : --profile bases) ----------
-  # MySQL (MS1, MS3, MS4) : http://localhost:8090
+  # consultation des bases
   adminer:
     image: adminer:5
     profiles: [bases]
@@ -347,7 +333,6 @@ services:
     environment:
       ADMINER_DEFAULT_SERVER: mysql
 
-  # MongoDB (MS-IA), en lecture seule : http://localhost:8091
   mongo-express:
     image: mongo-express:1
     profiles: [bases]
@@ -362,9 +347,7 @@ services:
     depends_on:
       mongodb: { condition: service_healthy }
 
-  # H2 (MS2, MS5, MS6), en lecture seule : http://localhost:8092
-  # un service garde sa base H2 pour lui tant qu'il tourne : on ouvre une copie, refaite toutes les 10 secondes
-  # (la console H2 est deja dans l'image de MS2)
+  # copie des fichiers H2 : les originaux sont verrouilles par les services
   h2-console:
     image: ${DOCKER_USER:-tacautac}/contenu-service:1.0
     profiles: [bases]

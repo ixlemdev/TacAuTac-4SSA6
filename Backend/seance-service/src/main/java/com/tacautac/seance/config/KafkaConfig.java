@@ -13,7 +13,6 @@ public class KafkaConfig {
     public static final String AUDIO_RECU = "audio.recu";
     public static final String ENREGISTREMENT_SUPPRIME = "enregistrement.supprime";
 
-    // transforme le JSON recu en objet Java
     @Bean
     public RecordMessageConverter convertisseurJson() {
         return new StringJsonMessageConverter();

@@ -10,10 +10,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/**
- * Fallback Resilience4j si MS1 (profil-service) est indisponible.
- * Retourne null (et non une liste vide) pour ne pas confondre « MS1 arrêté » et « aucun membre ».
- */
+/** null et non liste vide : distingue MS1 arrêté d'un groupe sans membre. */
 @Component
 @Slf4j
 public class ProfilFeignFallbackFactory implements FallbackFactory<ProfilFeignClient> {

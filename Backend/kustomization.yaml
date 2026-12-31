@@ -1,4 +1,3 @@
-# Toute l'application dans Kubernetes :   kubectl apply -k .      (depuis Backend, ou ./k8s/demarrer.sh qui fait tout)
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: tacautac
@@ -21,7 +20,7 @@ resources:
   - k8s/analyse-service.yaml
   - k8s/front.yaml
 
-# les memes fichiers que pour Docker Compose, copies dans des ConfigMap
+# partages avec Docker Compose
 configMapGenerator:
   - name: mysql-init
     files:

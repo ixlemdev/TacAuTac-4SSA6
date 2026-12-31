@@ -33,7 +33,6 @@ public class EmailService {
         this.adresseFrontend = adresseFrontend;
     }
 
-    /** Appelée régulièrement par TachesPlanifiees. */
     public void envoyerEnAttente() {
         for (EnvoiEmail envoi : envois.findTop50ByStatutOrderByIdAsc(StatutEnvoi.EN_ATTENTE)) {
             envoyer(envoi);
@@ -44,7 +43,7 @@ public class EmailService {
     private void envoyer(EnvoiEmail envoi) {
         Notification notification = envoi.getNotification();
         try {
-            // l'adresse est demandée à MS1 à chaque envoi : MS6 n'en garde pas de copie
+            // adresse non stockée dans MS6
             ProfilDto profil = profilClient.trouverProfil(notification.getDestinataireId());
             if (profil == null || profil.email() == null || profil.email().isBlank()) {
                 envoi.abandonner("Aucune adresse e-mail");
@@ -61,7 +60,7 @@ public class EmailService {
         }
     }
 
-    // ni score ni transcription : seulement le titre et un lien (données personnelles)
+    // ni score ni transcription dans l'e-mail
     private SimpleMailMessage rediger(Notification notification, ProfilDto profil) {
         String prenom = profil.prenom() == null ? "" : " " + profil.prenom();
         String lien = adresseFrontend + (notification.getLien() == null ? "" : notification.getLien());

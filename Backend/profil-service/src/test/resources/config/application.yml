@@ -1,4 +1,4 @@
-# Placé dans config/ : il s'ajoute à src/main/resources/application.yml (et le surcharge) au lieu de le remplacer
+# complète src/main/resources/application.yml
 spring:
   cloud:
     config:

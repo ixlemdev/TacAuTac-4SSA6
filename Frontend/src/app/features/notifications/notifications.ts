@@ -10,7 +10,6 @@ import { Messages, PageBase } from '../../shared/page';
 
 const JOURS = [['MONDAY', 'Lun'], ['TUESDAY', 'Mar'], ['WEDNESDAY', 'Mer'], ['THURSDAY', 'Jeu'], ['FRIDAY', 'Ven'], ['SATURDAY', 'Sam'], ['SUNDAY', 'Dim']];
 
-// Notifications, préférences et rappel d'entraînement (MS6).
 @Component({
   selector: 'app-notifications',
   imports: [DatePipe, FormsModule, Messages],
@@ -66,7 +65,7 @@ export class Notifications extends PageBase implements OnInit {
   private readonly direct = inject(NotificationsDirectService);
   private readonly router = inject(Router);
   protected readonly moi = inject(UtilisateurDevService);
-  // chacun ne voit que les notifications que son rôle peut recevoir
+  // selon le rôle
   protected readonly types = TYPES_NOTIFICATION.filter((t) =>
     t === 'MESSAGE_ADMIN' || (t === 'ALERTE_APPRENANT' ? this.moi.estFormateur() : this.moi.estApprenant()));
   protected readonly nomType: Record<string, string> = {
@@ -87,7 +86,6 @@ export class Notifications extends PageBase implements OnInit {
 
   constructor() {
     super();
-    // une notification vient d'arriver : la liste se recharge toute seule
     effect(() => {
       if (this.direct.derniere()) this.charger();
     });
@@ -96,7 +94,7 @@ export class Notifications extends PageBase implements OnInit {
   ngOnInit(): void {
     this.charger();
     this.faire(this.api.preferences(), (p) => this.preferences.set(p));
-    // MS6 réserve le rappel d'entraînement aux apprenants (403 sinon)
+    // 403 pour les autres rôles
     if (!this.moi.estApprenant()) return;
     this.faire(this.api.rappel(), (r) => {
       this.existe.set(!!r);

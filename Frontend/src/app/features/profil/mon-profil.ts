@@ -7,8 +7,6 @@ import { LANGUES, NIVEAUX, NOM_LANGUE, Langue, NiveauCecrl, ProfilResponse } fro
 import { ProfilApiService } from '../../core/profil-api.service';
 import { UtilisateurDevService } from '../../core/utilisateur-dev.service';
 
-// Page "Mon profil" : GET /api/profils/me, POST /api/profils (1re connexion),
-// PUT /api/profils/{id} et PATCH /api/profils/{id}/consentement.
 @Component({
   selector: 'app-mon-profil',
   imports: [ReactiveFormsModule, DatePipe, NgTemplateOutlet],
@@ -26,12 +24,11 @@ export class MonProfil implements OnInit {
 
   protected readonly profil = signal<ProfilResponse | null>(null);
   protected readonly chargement = signal(true);
-  protected readonly pasDeProfil = signal(false); // 404 : il faut créer le profil
+  protected readonly pasDeProfil = signal(false); // 404
   protected readonly enCours = signal(false);
   protected readonly erreur = signal<string | null>(null);
   protected readonly succes = signal<string | null>(null);
 
-  // même formulaire pour la création et la modification (mêmes champs dans le contrat)
   protected readonly form = this.fb.nonNullable.group({
     langueCible: ['EN' as Langue, Validators.required],
     niveauCible: ['B2' as NiveauCecrl, Validators.required],
@@ -39,7 +36,7 @@ export class MonProfil implements OnInit {
   });
 
   ngOnInit(): void {
-    // seul l'apprenant a un profil à remplir : les autres voient les informations de leur compte
+    // profil réservé à l'apprenant
     if (!this.moi.estApprenant()) {
       this.chargement.set(false);
       return;

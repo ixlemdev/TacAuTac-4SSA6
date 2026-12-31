@@ -1,4 +1,3 @@
-"""Configuration lue dans les variables d'environnement, avec une valeur par defaut pour le poste local."""
 import os
 import socket
 
@@ -17,8 +16,7 @@ def mon_adresse_ip() -> str:
         return "localhost"
 
 
-# s'inscrire dans Eureka avec l'adresse IP, comme prefer-ip-address=true dans les services Spring :
-# avec un nom, la Gateway garderait l'ancienne adresse en memoire apres un redemarrage du conteneur
+# IP et non nom d'hote : sinon la Gateway garde l'ancienne adresse apres un redemarrage
 INSTANCE_HOST = os.getenv("INSTANCE_HOST") or mon_adresse_ip()
 
 KAFKA_BOOTSTRAP = os.getenv("KAFKA_BOOTSTRAP", "localhost:9092")

@@ -1,4 +1,3 @@
-"""Les scores suivent-ils vraiment la qualite de la parole ?   Lancer : python -m pytest tests"""
 import numpy as np
 
 from app.audio import mesurer_debit, variation_voix
@@ -17,7 +16,7 @@ def test_vocabulaire_riche_mieux_note_que_pauvre():
 
 
 def test_hors_sujet_mal_note():
-    # notes du modele mesurees : sur le sujet, puis la meme reponse pour un autre sujet
+    # notes du modele : sur le sujet, puis hors sujet
     assert score_coherence(score_sujet(6.7), RICHE, "FR") > 80
     assert score_sujet(-10.9) < SEUIL_SUJET < score_sujet(-8.8)
 

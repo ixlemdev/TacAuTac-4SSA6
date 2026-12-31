@@ -22,16 +22,13 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
-/**
- * Sans profil : jeton JWT du realm Keycloak tacautac.
- * Profil "dev" : l'utilisateur est lu dans des en-têtes. Les règles d'accès sont les mêmes.
- */
+/** Profil dev : utilisateur lu dans les en-têtes, mêmes règles d'accès. */
 @Configuration
 public class SecurityConfig {
 
     private static final String[] PUBLIC = {
             "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/actuator/health", "/actuator/info",
-            // lu par Prometheus, et jamais routé par la Gateway
+            // Prometheus, non routé par la Gateway
             "/actuator/prometheus"
     };
 
@@ -70,7 +67,7 @@ public class SecurityConfig {
                         .requestMatchers(PUBLIC).permitAll()
                         .requestMatchers("/actuator/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/sujets/tirage").authenticated()
-                        // ouvert tant que seance-service (MS3) appelle ce endpoint sans jeton
+                        // appelé sans jeton par MS3
                         .requestMatchers(HttpMethod.GET, "/api/sujets/{id}").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/**").hasRole("FORMATEUR")
                         .requestMatchers(HttpMethod.PUT, "/api/**").hasAnyRole("FORMATEUR", "ADMIN")
@@ -79,7 +76,7 @@ public class SecurityConfig {
                         .anyRequest().denyAll());
     }
 
-    /** Transforme les rôles du realm (realm_access.roles) en ROLE_xxx. */
+    /** realm_access.roles -> ROLE_xxx */
     private static JwtAuthenticationConverter convertisseurRoles() {
         JwtAuthenticationConverter convertisseur = new JwtAuthenticationConverter();
         convertisseur.setJwtGrantedAuthoritiesConverter(SecurityConfig::roles);

@@ -19,7 +19,6 @@ import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
 
-/** Écoute les faits annoncés par les autres services et crée la notification correspondante. */
 @Component
 public class NotificationConsumer {
 
@@ -69,7 +68,7 @@ public class NotificationConsumer {
                 "/examens/" + evenement.examenId(), KafkaConfig.EXAMEN_TERMINE, evenement.examenId());
     }
 
-    // ce message n'a pas d'identifiant : sa position dans Kafka (partition-offset) en tient lieu
+    // pas d'identifiant dans le message : partition-offset
     @KafkaListener(topics = KafkaConfig.NIVEAU_ESTIME, groupId = "notification-service")
     public void niveauEstime(@Payload NiveauEstimeEvent evenement,
                              @Header(KafkaHeaders.RECEIVED_PARTITION) int partition,
@@ -85,7 +84,7 @@ public class NotificationConsumer {
                 "/progression", KafkaConfig.NIVEAU_ESTIME, partition + "-" + offset);
     }
 
-    // MS1 en panne : l'exception fait réessayer Kafka 3 fois, puis le message part dans alerte.creee.DLT
+    // MS1 en panne : retries, puis alerte.creee.DLT
     @KafkaListener(topics = KafkaConfig.ALERTE_CREEE, groupId = "notification-service")
     public void alerteCreee(AlerteCreeeEvent evenement) {
         System.out.println("Message reçu de alerte.creee : " + evenement);
@@ -98,7 +97,7 @@ public class NotificationConsumer {
                         "/progression/" + evenement.apprenantId(), KafkaConfig.ALERTE_CREEE, evenement.alerteId()));
     }
 
-    // l'ordre alphabétique des niveaux CECRL (A1, A2, B1...) est aussi l'ordre de difficulté
+    // ordre alphabétique = ordre CECRL
     private static boolean niveauMonte(NiveauEstimeEvent evenement) {
         return evenement.nouveauNiveau() != null
                 && (evenement.ancienNiveau() == null

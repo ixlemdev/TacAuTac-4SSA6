@@ -11,7 +11,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-/** Connexions Server-Sent Events ouvertes, rangées par utilisateur. */
 @Component
 public class FluxTempsReel {
 
@@ -30,7 +29,7 @@ public class FluxTempsReel {
         return connexion;
     }
 
-    // appelée seulement quand la notification est vraiment sauvegardée en base
+    // après le commit
     @TransactionalEventListener
     public void diffuser(NotificationCreee evenement) {
         for (SseEmitter connexion : connexions.getOrDefault(evenement.destinataireId(), List.of())) {
@@ -38,7 +37,7 @@ public class FluxTempsReel {
         }
     }
 
-    // client parti : Spring ferme la connexion, et la notification reste lisible par GET /api/notifications
+    // client déconnecté
     private void envoyer(SseEmitter connexion, SseEmitter.SseEventBuilder contenu) {
         try {
             connexion.send(contenu);

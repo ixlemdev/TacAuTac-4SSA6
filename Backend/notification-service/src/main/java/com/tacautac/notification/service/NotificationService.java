@@ -38,14 +38,11 @@ public class NotificationService {
         this.evenements = evenements;
     }
 
-    /**
-     * Crée une seule notification par événement, même si Kafka livre le message deux fois.
-     * Vide si le message est ignoré (doublon ou type désactivé).
-     */
+    /** Idempotent. Vide si doublon ou type désactivé. */
     @Transactional
     public Optional<NotificationDto> creer(String destinataireId, TypeNotification type, String titre, String message, String lien,
                       String topic, Object idEvenement) {
-        // message incomplet : l'exception l'envoie dans le topic .DLT au lieu de le perdre
+        // message incomplet : DLT
         if (destinataireId == null || destinataireId.isBlank() || idEvenement == null) {
             throw new IllegalArgumentException("Message sans destinataire ou sans identifiant dans " + topic);
         }
@@ -70,7 +67,7 @@ public class NotificationService {
         System.out.println(type + " : " + titre + " - " + message);
         System.out.println("===========================");
 
-        // l'e-mail est enregistré dans la même transaction, puis envoyé par une tâche planifiée
+        // envoyé plus tard par TachesPlanifiees
         if (preference.isEmailActif()) {
             envois.save(new EnvoiEmail(notification));
         }
@@ -81,7 +78,7 @@ public class NotificationService {
         return Optional.of(dto);
     }
 
-    /** Message d'un administrateur : chaque envoi est nouveau, d'où l'identifiant aléatoire. */
+    /** Identifiant aléatoire : jamais un doublon. */
     @Transactional
     public NotificationDto envoyerMessage(NotificationRequest demande) {
         return creer(demande.destinataireId(), TypeNotification.MESSAGE_ADMIN, demande.titre(), demande.message(),

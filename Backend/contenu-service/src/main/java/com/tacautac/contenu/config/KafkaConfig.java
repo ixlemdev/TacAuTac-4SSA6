@@ -6,7 +6,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.TopicBuilder;
 import org.springframework.scheduling.annotation.EnableAsync;
 
-/** Topics écrits par MS2. EnableAsync : SujetProducer envoie ses messages en arrière-plan. */
+/** EnableAsync : envoi Kafka en arrière-plan. */
 @Configuration
 @EnableAsync
 public class KafkaConfig {

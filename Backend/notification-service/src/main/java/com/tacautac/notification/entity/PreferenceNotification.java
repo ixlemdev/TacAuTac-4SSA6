@@ -13,7 +13,7 @@ import jakarta.persistence.Table;
 import java.util.HashSet;
 import java.util.Set;
 
-/** Sans préférences enregistrées, les valeurs par défaut s'appliquent : temps réel oui, e-mail non. */
+/** Par défaut : temps réel oui, e-mail non. */
 @Entity
 @Table(name = "preference_notification")
 public class PreferenceNotification {

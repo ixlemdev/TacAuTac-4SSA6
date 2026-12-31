@@ -11,7 +11,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.time.LocalDateTime;
 
-/** La contrainte unique empêche de créer deux notifications pour le même événement Kafka. */
+/** Contrainte unique : une seule notification par événement Kafka. */
 @Entity
 @Table(name = "notification", uniqueConstraints =
         @UniqueConstraint(name = "uk_notification_evenement", columnNames = {"destinataire_id", "evenement_source"}))

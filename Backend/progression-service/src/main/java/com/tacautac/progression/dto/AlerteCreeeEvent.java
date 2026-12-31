@@ -8,9 +8,7 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
-/**
- * Événement Kafka alerte.creee produit par MS5 → consommé par MS6 (notification-service).
- */
+/** Topic alerte.creee */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

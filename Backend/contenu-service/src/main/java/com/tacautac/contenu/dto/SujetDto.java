@@ -8,7 +8,7 @@ import com.tacautac.contenu.entity.TypeTache;
 import java.util.Comparator;
 import java.util.List;
 
-/** Détail d'un sujet. MS3 et MS4 lisent ces champs : ne pas les renommer. */
+/** Champs lus par MS3 et MS4. */
 public record SujetDto(Long id, String titre, Langue langue, NiveauCecrl niveau, TypeTache typeTache,
                        String certification, String consigne, String documentDeclencheur,
                        Integer tempsPreparationSec, Integer tempsParoleSec, boolean actif, String formateurId,

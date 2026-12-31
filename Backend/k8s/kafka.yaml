@@ -1,4 +1,3 @@
-# Kafka : les messages entre les services
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -29,7 +28,6 @@ spec:
             - { name: KAFKA_CONTROLLER_QUORUM_VOTERS, value: "1@localhost:9093" }
             - { name: KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR, value: "1" }
             - { name: KAFKA_LOG_DIRS, value: "/var/lib/kafka/data/journal" }
-          # pret = il peut recevoir des demandes ; vivant = sinon Kubernetes le relance
           startupProbe: { tcpSocket: { port: 9092 }, periodSeconds: 5, timeoutSeconds: 5, failureThreshold: 60 }
           readinessProbe: { tcpSocket: { port: 9092 }, periodSeconds: 10, timeoutSeconds: 5 }
           livenessProbe: { tcpSocket: { port: 9092 }, periodSeconds: 10, failureThreshold: 3 }

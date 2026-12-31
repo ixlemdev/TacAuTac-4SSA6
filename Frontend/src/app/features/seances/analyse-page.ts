@@ -8,8 +8,7 @@ import { Analyse, CRITERES, Critere, Exercice, NOM_CRITERE } from '../../core/mo
 import { UtilisateurDevService } from '../../core/utilisateur-dev.service';
 import { Messages, PageBase } from '../../shared/page';
 
-// Le feedback d'un enregistrement (MS-IA). L'apprenant le lit, le formateur écoute et valide la note.
-// Deux adresses : /analyses/:id et /enregistrements/:enregistrementId (liens des notifications)
+// /analyses/:id ou /enregistrements/:enregistrementId
 @Component({
   selector: 'app-analyse',
   imports: [DatePipe, FormsModule, RouterLink, Messages],
@@ -108,7 +107,7 @@ export class AnalysePage extends PageBase implements OnInit {
   protected corrections: Partial<Record<Critere, number | null>> = {};
   protected commentaire = '';
 
-  // la note du formateur remplace celle de l'IA dès qu'elle existe
+  // la note du formateur remplace celle de l'IA
   protected readonly notes = computed(() => this.analyse()?.validation?.scoresAjustes ?? this.analyse()?.scores ?? null);
   protected readonly plusFaible = computed(() => {
     const n = this.notes()!;
@@ -132,7 +131,7 @@ export class AnalysePage extends PageBase implements OnInit {
     if (!this.notes() || this.moi.estFormateur()) return;
     this.api.exercicesRecommandes(this.plusFaible(), a.niveau).subscribe({
       next: (e) => this.exercices.set(e),
-      error: () => {}, // MS2 arrêté : le feedback reste lisible
+      error: () => {}, // MS2 arrêté
     });
   }
 

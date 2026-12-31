@@ -13,7 +13,6 @@
 @if (chargement()) {
   <div class="carte vide">Chargement du profil…</div>
 } @else if (!moi.estApprenant()) {
-  <!-- formateur et administrateur : ni langue, ni niveau, ni consentement vocal -->
   <div class="carte entete">
     <div class="avatar">{{ initiales(moi.utilisateur()) }}</div>
     <div class="identite">
@@ -23,7 +22,6 @@
     <span class="badge">{{ moi.utilisateur().roles[0] }}</span>
   </div>
 } @else if (pasDeProfil()) {
-  <!-- Première connexion : POST /api/profils -->
   <div class="carte bienvenue">
     <h2>Bienvenue ! Crée ton profil d'apprentissage</h2>
     <p class="sous-titre">Ton nom, ton e-mail et ton rôle viennent de ton compte. Choisis seulement ce que tu veux apprendre.</p>
@@ -65,7 +63,6 @@
   </div>
 
   <div class="grille-2">
-    <!-- PUT /api/profils/{id} -->
     <div class="carte">
       <h2>Modifier mes objectifs</h2>
       <form [formGroup]="form" (ngSubmit)="enregistrer()">
@@ -77,7 +74,6 @@
       </form>
     </div>
 
-    <!-- PATCH /api/profils/{id}/consentement -->
     <div class="carte">
       <h2>Consentement vocal</h2>
       <p class="explication">
@@ -112,7 +108,6 @@
   </div>
 }
 
-<!-- Champs communs (création + modification) -->
 <ng-template #champs>
   <ng-container [formGroup]="form">
     <div class="champ">

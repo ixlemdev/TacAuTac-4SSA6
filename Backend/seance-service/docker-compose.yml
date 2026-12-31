@@ -1,12 +1,6 @@
-# MS3 et seulement ce qu'il lui faut (sans MS4, MS5, MS6 ni le front). Toute l'application : ../compose.yaml
-# Depuis Backend/seance-service :   docker compose up -d --build
-# Gateway et Swagger : http://localhost:8080/swagger-ui.html
-# Eureka : http://localhost:8761     Keycloak : http://localhost:8180 (admin / admin)
-# Arreter : docker compose down      (ajouter -v pour effacer aussi la base et les audios)
-# Envoyer les images sur Docker Hub : DOCKER_USER=mon_compte docker compose build, puis docker compose push
+# MS3 et ses dependances. Application complete : ../compose.yaml
 name: tacautac-ms3
 
-# "extends" : la description de chaque conteneur est lue dans ../compose.yaml, pour ne rien ecrire deux fois
 services:
   mysql:
     extends: { file: ../compose.yaml, service: mysql }

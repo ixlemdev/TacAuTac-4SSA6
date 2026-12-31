@@ -23,10 +23,7 @@ import org.springframework.security.web.authentication.AnonymousAuthenticationFi
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
-/**
- * Sans profil : chaque requête doit porter un jeton JWT du realm Keycloak tacautac.
- * Profil "dev" : l'utilisateur est lu dans des en-têtes. Les règles d'accès sont les mêmes.
- */
+/** Profil dev : utilisateur lu dans les en-têtes, mêmes règles d'accès. */
 @Configuration
 public class SecurityConfig {
 
@@ -58,7 +55,7 @@ public class SecurityConfig {
         http.csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        // suite d'une requête déjà autorisée : flux temps réel et page d'erreur
+                        // flux SSE et page d'erreur
                         .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                         .requestMatchers(PUBLIC).permitAll()
                         .requestMatchers("/actuator/**").hasRole("ADMIN")
@@ -68,7 +65,7 @@ public class SecurityConfig {
                         .anyRequest().denyAll());
     }
 
-    /** Transforme les rôles du realm (realm_access.roles) en ROLE_xxx. */
+    /** realm_access.roles -> ROLE_xxx */
     private static JwtAuthenticationConverter convertisseurRoles() {
         JwtAuthenticationConverter convertisseur = new JwtAuthenticationConverter();
         convertisseur.setJwtGrantedAuthoritiesConverter(SecurityConfig::roles);

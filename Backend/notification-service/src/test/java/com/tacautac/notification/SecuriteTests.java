@@ -19,7 +19,7 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** Mode normal (Keycloak). La signature n'est pas vérifiée ici : le décodeur est simulé, le jeton est un nom de rôle. */
+/** Décodeur simulé : le jeton est un nom de rôle. */
 @SpringBootTest
 @AutoConfigureMockMvc
 class SecuriteTests {
@@ -47,7 +47,7 @@ class SecuriteTests {
     void sansJetonValideLaReponseEst401() throws Exception {
         mvc.perform(get(URL)).andExpect(status().isUnauthorized());
         mvc.perform(get(URL).header(HttpHeaders.AUTHORIZATION, "Bearer FAUX")).andExpect(status().isUnauthorized());
-        // les en-têtes du profil dev n'ouvrent rien en mode normal
+        // en-têtes du profil dev ignorés
         mvc.perform(get(URL).header("X-Utilisateur-Id", "utilisateur-1")).andExpect(status().isUnauthorized());
         mvc.perform(get("/h2-console")).andExpect(status().isUnauthorized());
     }

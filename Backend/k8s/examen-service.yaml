@@ -1,4 +1,3 @@
-# MS4 : epreuves blanches et attestations (Adem)
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -28,9 +27,7 @@ spec:
             - { name: DB_HOST, value: "mysql" }
             - { name: DB_USERNAME, value: "examen_user" }
             - { name: DB_PASSWORD, valueFrom: { secretKeyRef: { name: mots-de-passe, key: examen-db } } }
-          # avant l'arret : 5 s pour que plus personne ne lui envoie de demande
           lifecycle: { preStop: { sleep: { seconds: 5 } } }
-          # pret = il peut recevoir des demandes ; vivant = sinon Kubernetes le relance
           startupProbe: { httpGet: { path: /actuator/health, port: 8084 }, periodSeconds: 5, timeoutSeconds: 5, failureThreshold: 60 }
           readinessProbe: { httpGet: { path: /actuator/health, port: 8084 }, periodSeconds: 10, timeoutSeconds: 5 }
           livenessProbe: { tcpSocket: { port: 8084 }, periodSeconds: 10, failureThreshold: 3 }

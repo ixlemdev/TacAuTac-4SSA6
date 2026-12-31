@@ -1,4 +1,3 @@
-"""Ecouter l'audio : Whisper ecrit ce qui est dit, et on mesure la melodie de la voix."""
 import io
 import re
 
@@ -13,7 +12,7 @@ HESITATIONS = {"euh", "heu", "hum", "hmm", "ben", "bah", "uh", "um", "er", "erm"
 
 
 class AnalyseImpossible(Exception):
-    """L'audio ne peut pas etre note : recommencer ne changerait rien."""
+    """Audio impossible a noter, inutile de reessayer."""
 
 
 _whisper: WhisperModel | None = None
@@ -25,7 +24,7 @@ def charger_whisper():
 
 
 def ecouter_audio(contenu: bytes, langue: str) -> dict:
-    """Rend la transcription, les mots avec leur position, et les mesures de la voix."""
+    """Transcription, mots horodates et mesures de la voix."""
     try:
         signal = decode_audio(io.BytesIO(contenu), sampling_rate=FREQUENCE)
     except Exception as erreur:
@@ -36,7 +35,7 @@ def ecouter_audio(contenu: bytes, langue: str) -> dict:
         signal,
         language=langue.lower(),
         word_timestamps=True,
-        # ignorer les silences : sur du silence, Whisper invente du texte
+        # sur du silence, Whisper invente du texte
         vad_filter=True,
         condition_on_previous_text=False,
     )
@@ -63,7 +62,7 @@ def verifier_langue(signal: np.ndarray, attendue: str):
 
 
 def regrouper(mots) -> list[dict]:
-    """Whisper coupe "l'avantage" en deux morceaux : on les recolle. Le score est sa certitude, de 0 a 100."""
+    """Recolle les mots coupes (l'avantage). Score = certitude de Whisper."""
     resultat = []
     for mot in mots:
         score = float(mot.probability) * 100
@@ -94,9 +93,9 @@ def mesurer_debit(mots: list[dict]) -> dict:
 
 
 def variation_voix(signal: np.ndarray) -> float:
-    """Ecart type de la hauteur de la voix, en demi-tons. Pres de 0 : voix monotone (robot)."""
-    taille, pas = 640, 320  # fenetres de 40 ms, toutes les 20 ms
-    grave, aigu = FREQUENCE // 400, FREQUENCE // 70  # une voix va de 70 a 400 Hz
+    """Ecart type de la hauteur de la voix, en demi-tons."""
+    taille, pas = 640, 320  # fenetres de 40 ms, pas de 20 ms
+    grave, aigu = FREQUENCE // 400, FREQUENCE // 70  # 70 a 400 Hz
     seuil = 0.3 * np.sqrt(np.mean(signal ** 2))
     hauteurs = []
     for debut in range(0, len(signal) - taille, pas):
@@ -104,7 +103,7 @@ def variation_voix(signal: np.ndarray) -> float:
         if np.sqrt(np.mean(fenetre ** 2)) < seuil:
             continue
         fenetre = fenetre - fenetre.mean()
-        # la voix se repete a chaque periode : on cherche le decalage ou le son se ressemble le plus
+        # autocorrelation
         ressemblance = np.correlate(fenetre, fenetre, "full")[taille - 1:]
         periode = grave + int(np.argmax(ressemblance[grave:aigu]))
         if ressemblance[0] > 0 and ressemblance[periode] / ressemblance[0] > 0.5:
@@ -112,6 +111,6 @@ def variation_voix(signal: np.ndarray) -> float:
     if len(hauteurs) < 10:
         return 0.0
     demi_tons = 12 * np.log2(np.array(hauteurs) / np.median(hauteurs))
-    # au-dela d'une octave : erreur de mesure, pas une vraie intonation
+    # au-dela d'une octave : erreur de mesure
     demi_tons = demi_tons[np.abs(demi_tons) < 12]
     return round(float(np.std(demi_tons)), 2)

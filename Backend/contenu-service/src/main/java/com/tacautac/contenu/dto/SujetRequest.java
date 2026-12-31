@@ -11,7 +11,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 
-/** Création ou modification d'un sujet. L'auteur n'y figure pas : il vient du jeton. */
+/** L'auteur vient du jeton. */
 public record SujetRequest(@NotBlank @Size(max = 150) String titre,
                            @NotNull Langue langue,
                            @NotNull NiveauCecrl niveau,

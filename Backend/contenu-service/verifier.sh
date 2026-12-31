@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Vérifie MS2 une fois « docker compose up » lancé : Eureka, jeton, API par la Gateway, Swagger, Kafka, Prometheus.
-# Utilisé aussi par la CI. Changer de port : GATEWAY_PORT=18080 ./verifier.sh
+# Vérifie MS2 après docker compose up (utilisé par la CI)
 set -euo pipefail
 cd "$(dirname "$0")"
 gateway="http://localhost:${GATEWAY_PORT:-8080}"
@@ -18,7 +17,7 @@ attendre "contenu-service UP dans Eureka" "curl -sf http://localhost:8761/eureka
 attendre "Swagger de MS2 par la Gateway" "curl -sf $gateway/docs/contenu | grep -q bearerAuth"
 attendre "sans jeton : 401" "test \$(curl -s -o /dev/null -w '%{http_code}' $gateway/api/sujets) = 401"
 
-# comptes de test du realm de développement
+# comptes de test
 docker run --rm --network host -v "$PWD/../../Documentation/postman:/etc/newman:ro" postman/newman:6-alpine \
   run MS2_contenu-service.postman_collection.json --env-var "gateway=$gateway" \
   --env-var utilisateurFormateur=formateur1 --env-var motDePasseFormateur=formateur1 \

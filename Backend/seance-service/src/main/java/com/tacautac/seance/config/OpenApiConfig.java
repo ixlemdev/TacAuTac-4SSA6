@@ -19,9 +19,8 @@ public class OpenApiConfig {
                 .title("MS3 seance-service - Tac au Tac")
                 .version("0.0.1")
                 .description("Séances d'entraînement oral, dépôt et réécoute des enregistrements audio."))
-                // adresse relative : par la Gateway (8080) ou directement sur le port du service
+                // relative : Gateway ou acces direct
                 .servers(List.of(new Server().url("/")))
-                // bouton "Authorize" : coller le jeton Keycloak, sans le mot Bearer
                 .components(new Components().addSecuritySchemes("bearerAuth", new SecurityScheme()
                         .type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")))
                 .addSecurityItem(new SecurityRequirement().addList("bearerAuth"));

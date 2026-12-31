@@ -7,7 +7,6 @@ import { Messages, PageBase } from '../../shared/page';
 
 const VIDE: Partial<Sujet> = { titre: '', langue: 'FR', niveau: 'B2', typeTache: 'MONOLOGUE_SUIVI', certification: '', consigne: '', tempsParoleSec: 60 };
 
-// Le formateur crée, modifie et archive les sujets (MS2).
 @Component({
   selector: 'app-sujets',
   imports: [FormsModule, Messages],

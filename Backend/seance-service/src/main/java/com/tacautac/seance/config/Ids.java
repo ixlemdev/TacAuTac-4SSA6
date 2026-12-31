@@ -1,6 +1,6 @@
 package com.tacautac.seance.config;
 
-/** Identifiants Keycloak (sub) des utilisateurs de démonstration, les mêmes dans tous les services. */
+/** sub Keycloak des comptes de démonstration. */
 public final class Ids {
 
     public static final String APPRENANT_1 = "a1b2c3d4-0001-4000-8000-000000000001";

@@ -13,10 +13,7 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/**
- * Profil "dev" uniquement, comme dans MS1 : lit l'utilisateur dans X-Utilisateur-Id et X-Utilisateur-Roles
- * (rôles séparés par des virgules), pour tester sans Keycloak.
- */
+/** Profil dev : X-Utilisateur-Id et X-Utilisateur-Roles (séparés par des virgules). */
 public class FiltreEnTetes extends OncePerRequestFilter {
 
     @Override

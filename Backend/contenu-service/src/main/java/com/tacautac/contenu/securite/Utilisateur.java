@@ -3,7 +3,7 @@ package com.tacautac.contenu.securite;
 import com.tacautac.contenu.exception.AccesRefuseException;
 import org.springframework.security.core.Authentication;
 
-/** Utilisateur connecté : id est le sub du jeton Keycloak. */
+/** id = sub Keycloak */
 public record Utilisateur(String id, boolean admin) {
 
     public static Utilisateur depuis(Authentication authentification) {
