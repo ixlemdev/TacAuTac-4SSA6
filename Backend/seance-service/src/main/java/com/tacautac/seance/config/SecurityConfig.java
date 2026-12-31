@@ -22,7 +22,9 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     private static final String[] PUBLIC = {
-            "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/actuator/health", "/actuator/info"
+            "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/actuator/health", "/actuator/info",
+            // Prometheus n'a pas de jeton ; ni la Gateway ni Docker ne publient cette adresse
+            "/actuator/prometheus"
     };
 
     @Bean

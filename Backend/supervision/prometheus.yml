@@ -1,0 +1,13 @@
+# Prometheus demande ses chiffres a chaque service toutes les 5 secondes
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: contenu-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["contenu-service:8082"]
+  - job_name: seance-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["seance-service:8083"]
