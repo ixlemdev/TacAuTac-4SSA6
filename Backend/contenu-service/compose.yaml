@@ -74,6 +74,8 @@ services:
       eureka-server: { condition: service_healthy }
     environment:
       EUREKA_URL: http://eureka-server:8761/eureka
+      # la Gateway verifie les jetons : elle demande a Keycloak ses cles publiques
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/tacautac/protocol/openid-connect/certs
       JAVA_TOOL_OPTIONS: -Xmx192m
 
   # aucun port publié : on y accède seulement par la Gateway
