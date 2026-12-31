@@ -38,7 +38,7 @@ import { Messages, PageBase } from '../../shared/page';
       <div class="carte">
         <h2>Alertes à traiter</h2>
         @for (a of alertes(); track a.id) {
-          <p class="alerte info">{{ a.message }} <small>{{ a.date | date: 'dd/MM/yyyy HH:mm' }}</small>
+          <p class="alerte info"><strong>{{ nom(a.apprenantId) }}</strong> {{ a.message }} <small>{{ a.date | date: 'dd/MM/yyyy HH:mm' }}</small>&nbsp;
             <button class="btn petit" type="button" (click)="traiter(a.id)">Traitée</button></p>
         } @empty { <p class="vide">Aucune alerte.</p> }
       </div>
@@ -59,6 +59,11 @@ export class SuiviPage extends PageBase implements OnInit {
       this.groupes.set(g);
       if (g.length) this.choisir(g[0].id);
     });
+  }
+
+  protected nom(apprenantId: string): string {
+    const m = this.synthese()?.membres.find((x) => x.apprenantId === apprenantId);
+    return m ? `${m.prenom} ${m.nom} :` : '';
   }
 
   choisir(id: number): void {
